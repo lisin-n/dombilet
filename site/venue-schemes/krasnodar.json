@@ -1,0 +1,542 @@
+{
+  "filters": [
+    {
+      "id": "all",
+      "name": "Все сектора"
+    },
+    {
+      "id": "lower",
+      "name": "Нижний ярус"
+    },
+    {
+      "id": "upper",
+      "name": "Верхний ярус"
+    },
+    {
+      "id": "premium",
+      "name": "VIP и Business"
+    }
+  ],
+  "sectors": {
+    "221": {
+      "id": "221",
+      "name": "Сектор 221",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-221.webp",
+        "caption": "Вид из сектора 221",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "221"
+    },
+    "209": {
+      "id": "209",
+      "name": "Сектор 209",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-209.webp",
+        "caption": "Вид из сектора 209",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "209"
+    },
+    "208": {
+      "id": "208",
+      "name": "Сектор 208",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-208.webp",
+        "caption": "Вид из сектора 208",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "208"
+    },
+    "220": {
+      "id": "220",
+      "name": "Сектор 220",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-220.webp",
+        "caption": "Вид из сектора 220",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "220"
+    },
+    "222": {
+      "id": "222",
+      "name": "Сектор 222",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-222.webp",
+        "caption": "Вид из сектора 222",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "222"
+    },
+    "122": {
+      "id": "122",
+      "name": "Сектор 122 · Business",
+      "category": "business",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-122.webp",
+        "caption": "Вид из сектора 122",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "122"
+    },
+    "120": {
+      "id": "120",
+      "name": "Сектор 120 · Business",
+      "category": "business",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-120.webp",
+        "caption": "Вид из сектора 120",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "120"
+    },
+    "108": {
+      "id": "108",
+      "name": "Сектор 108 · VIP",
+      "category": "vip",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-108.webp",
+        "caption": "Вид из сектора 108",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "108"
+    },
+    "110": {
+      "id": "110",
+      "name": "Сектор 110 · VIP",
+      "category": "vip",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-110.webp",
+        "caption": "Вид из сектора 110",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "110"
+    },
+    "210": {
+      "id": "210",
+      "name": "Сектор 210",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-210.webp",
+        "caption": "Вид из сектора 210",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "210"
+    },
+    "219": {
+      "id": "219",
+      "name": "Сектор 219",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-219.webp",
+        "caption": "Вид из сектора 219",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "219"
+    },
+    "223": {
+      "id": "223",
+      "name": "Сектор 223",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-223.webp",
+        "caption": "Вид из сектора 223",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "223"
+    },
+    "207": {
+      "id": "207",
+      "name": "Сектор 207",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-207.webp",
+        "caption": "Вид из сектора 207",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "207"
+    },
+    "211": {
+      "id": "211",
+      "name": "Сектор 211",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-211.webp",
+        "caption": "Вид из сектора 211",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "211"
+    },
+    "111": {
+      "id": "111",
+      "name": "Сектор 111",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-111.webp",
+        "caption": "Вид из сектора 111",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "111"
+    },
+    "107": {
+      "id": "107",
+      "name": "Сектор 107",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-107.webp",
+        "caption": "Вид из сектора 107",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "107"
+    },
+    "123": {
+      "id": "123",
+      "name": "Сектор 123",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-123.webp",
+        "caption": "Вид из сектора 123",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "123"
+    },
+    "119": {
+      "id": "119",
+      "name": "Сектор 119",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-119.webp",
+        "caption": "Вид из сектора 119",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "119"
+    },
+    "218": {
+      "id": "218",
+      "name": "Сектор 218",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "218"
+    },
+    "118": {
+      "id": "118",
+      "name": "Сектор 118",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-118.webp",
+        "caption": "Вид из сектора 118",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "118"
+    },
+    "124": {
+      "id": "124",
+      "name": "Сектор 124",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-124.webp",
+        "caption": "Вид из сектора 124",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "124"
+    },
+    "224": {
+      "id": "224",
+      "name": "Сектор 224",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "224"
+    },
+    "212": {
+      "id": "212",
+      "name": "Сектор 212",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "212"
+    },
+    "112": {
+      "id": "112",
+      "name": "Сектор 112",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-112.webp",
+        "caption": "Вид из сектора 112",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "112"
+    },
+    "106": {
+      "id": "106",
+      "name": "Сектор 106",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-106.webp",
+        "caption": "Вид из сектора 106",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "106"
+    },
+    "206": {
+      "id": "206",
+      "name": "Сектор 206",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "206"
+    },
+    "217": {
+      "id": "217",
+      "name": "Сектор 217",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "217"
+    },
+    "117": {
+      "id": "117",
+      "name": "Сектор 117",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-117.webp",
+        "caption": "Вид из сектора 117",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "117"
+    },
+    "201": {
+      "id": "201",
+      "name": "Сектор 201",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "201"
+    },
+    "216": {
+      "id": "216",
+      "name": "Сектор 216",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-216.webp",
+        "caption": "Вид из сектора 216",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "216"
+    },
+    "116": {
+      "id": "116",
+      "name": "Сектор 116",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-116.webp",
+        "caption": "Вид из сектора 116",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "116"
+    },
+    "102": {
+      "id": "102",
+      "name": "Сектор 102",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-102.webp",
+        "caption": "Вид из сектора 102",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "102"
+    },
+    "202": {
+      "id": "202",
+      "name": "Сектор 202",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-202.webp",
+        "caption": "Вид из сектора 202",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "202"
+    },
+    "215": {
+      "id": "215",
+      "name": "Сектор 215",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-215.webp",
+        "caption": "Вид из сектора 215",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "215"
+    },
+    "115": {
+      "id": "115",
+      "name": "Сектор 115",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-115.webp",
+        "caption": "Вид из сектора 115",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "115"
+    },
+    "203": {
+      "id": "203",
+      "name": "Сектор 203",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-203.webp",
+        "caption": "Вид из сектора 203",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "203"
+    },
+    "214": {
+      "id": "214",
+      "name": "Сектор 214",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-214.webp",
+        "caption": "Вид из сектора 214",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "214"
+    },
+    "114": {
+      "id": "114",
+      "name": "Сектор 114",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-114.webp",
+        "caption": "Вид из сектора 114",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "114"
+    },
+    "204": {
+      "id": "204",
+      "name": "Сектор 204",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-204.webp",
+        "caption": "Вид из сектора 204",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "204"
+    },
+    "213": {
+      "id": "213",
+      "name": "Сектор 213",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "213"
+    },
+    "205": {
+      "id": "205",
+      "name": "Сектор 205",
+      "category": "upper",
+      "location": "Верхний ярус · Ozon Арена",
+      "photo": {},
+      "alias": "205"
+    },
+    "113": {
+      "id": "113",
+      "name": "Сектор 113",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-113.webp",
+        "caption": "Вид из сектора 113",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "113"
+    },
+    "103": {
+      "id": "103",
+      "name": "Сектор 103",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-103.webp",
+        "caption": "Вид из сектора 103",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "103"
+    },
+    "104": {
+      "id": "104",
+      "name": "Сектор 104",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-104.webp",
+        "caption": "Вид из сектора 104",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "104"
+    },
+    "105": {
+      "id": "105",
+      "name": "Сектор 105",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-105.webp",
+        "caption": "Вид из сектора 105",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "105"
+    },
+    "101": {
+      "id": "101",
+      "name": "Сектор 101",
+      "category": "lower",
+      "location": "Нижний ярус · Ozon Арена",
+      "photo": {
+        "src": "assets/photos/krasnodar-101.webp",
+        "caption": "Вид из сектора 101",
+        "note": "Ракурс с конкретного ряда и места может отличаться."
+      },
+      "alias": "101"
+    }
+  }
+}

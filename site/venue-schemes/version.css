@@ -1,0 +1,148 @@
+.venue-map-version {display:flex;justify-content:center;padding:8px 0}
+.venue-map-version button {padding:7px 14px;border:1px solid #d9dedb;border-radius:8px;background:white;color:#36403d;font:inherit;cursor:pointer}
+.venue-scheme-original {position:absolute!important;visibility:hidden!important;pointer-events:none!important;width:100%}
+.venue-scheme-header-hidden,.venue-scheme-map[hidden],.venue-map-version[hidden] {display:none!important}
+.map__condition-scheme:has(.modal--mobile_hide) .venue-scheme-map {display:none}
+.map:has(.map__condition-scheme.active .venue-scheme-map:not([hidden])) {padding-top:0}
+.map > .text-under-map {background:#fff}
+.map > .text-under-map > .text-under-map__vip {margin-left:0}
+@media (max-width: 768px) {
+  .events__body-wrapper .scheme > .container { padding-inline: 0; }
+  .events__body-wrapper .scheme, .scheme #scheme { padding-bottom: 0; }
+  .scheme .top-block { margin-bottom: 0; }
+  .events__body-wrapper .scheme + .section__breadcrumbs { padding-top: 5px; }
+  .scheme .info-to-buy-block:not(:has(.info-to-buy-items > *)) { margin-top: 0; }
+  .scheme .venue-scheme-map { --venue-map-controls-display: none; }
+}
+
+.venue-description-back, .venue-seat-legend {display:none}
+.venue-seat-purchase .venue-description-back, .venue-group-purchase .venue-description-back {
+  display:block; align-self:flex-start; margin:6px 16px; padding:8px 0; border:0;
+  background:transparent; color:#4c5753; font:inherit; cursor:pointer;
+}
+.venue-seat-purchase .venue-seat-legend {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:0 16px 8px; font-size:13px;
+}
+.venue-seat-legend span {display:inline-flex; align-items:center; gap:5px}
+.venue-seat-legend i {width:12px; height:12px; border:1px solid #adb6b1; border-radius:3px}
+.venue-seat-legend i.venue-selected-key {border:2px solid #11a553}
+.venue-group-purchase .popup-group__buy-description {display:none}
+.map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) :is(rect,path,polygon) {
+  fill:var(--venue-seat-color)!important; stroke:#425149!important; stroke-width:.65px;
+}
+.map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) text {
+  fill:#18221e!important; paint-order:stroke; stroke:#ffffffb3; stroke-width:1px;
+}
+/* The seat legend already shows the exact prices. */
+.venue-seat-purchase .sector_popup__name--wrap {font-size:0}
+.venue-seat-purchase .sector_popup__name--wrap .sector_popup__price {display:none}
+
+.text-under-map .js-change-scheme-view[hidden] {display:none!important}
+.venue-view-tabs {
+  display:inline-flex; box-sizing:border-box; height:46px; vertical-align:middle;
+  gap:3px; padding:3px; border-radius:9px; background:#f4f5f3;
+}
+.venue-view-tabs button {
+  display:inline-flex; align-items:center; gap:5px; padding:7px 10px;
+  border:0; border-radius:6px; background:transparent; color:#7b8481;
+  font:700 13px/1.35 Manrope,Arial,sans-serif; cursor:pointer;
+}
+.venue-view-tabs button[aria-pressed="true"] {background:white;color:#303938;box-shadow:0 1px 5px #0000000a}
+.venue-view-tabs svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+@media (min-width:769px) {
+  /* Keep the map in layout as the size reference, with the list in the same grid cell. */
+  .map:has(.venue-view-tabs):has(> .map__condition-tickets.active) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    position:relative;
+  }
+  .map:has(.venue-view-tabs) > .map__condition-tickets.active ~ .map__condition-scheme {
+    grid-area:1 / 1;
+    display:flex;
+    flex-direction:column;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  .map:has(.venue-view-tabs) > .map__condition-tickets.active {
+    grid-area:1 / 1;
+    position:absolute;
+    inset:0;
+    height:auto;
+    min-height:0;
+  }
+  .map:has(.map__condition-scheme .venue-scheme-map:not([hidden])) {padding-top:0}
+  .map:has(.venue-scheme-map:not([hidden])) > .map__condition-tickets.active {margin-top:0}
+  .map:has(.venue-view-tabs) > .map__condition-tickets.active > .sectors {
+    height:100%;
+    min-height:0;
+    overflow-y:auto;
+  }
+}
+
+.venue-map-version[data-venue="krasnodar"] { flex-wrap:wrap; gap:6px; }
+.venue-map-version button[hidden] { display:none; }
+
+@media (max-width: 768px) {
+  html:has(#schemeModal.show .venue-scheme-map:not([hidden])) {
+    overflow: hidden;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) {
+    --venue-modal-map-height: 100%;
+    inset: var(--venue-screen-top, 0) auto auto var(--venue-screen-left, 0);
+    width: var(--venue-screen-width, 100%);
+    height: var(--venue-screen-height, 100dvh);
+    overflow: clip;
+    overscroll-behavior: none;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) > .modal-fullscreen {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .modal-header {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .modal__event-info--title {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .modal__event-info--date {
+    margin-top: 3px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) :is(.modal-body, #scheme, .map-wrapper, .map, .map__condition.active) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) :is(.modal-body, #scheme, .map) {
+    padding: 0;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .modal-body {
+    /* The fullscreen template sets overflow-y with !important. Only the list should scroll. */
+    overflow: clip !important;
+  }
+  #schemeModal .venue-scheme-original {
+    /* Keep the hidden native map measurable without extending the dialog below the footer. */
+    inset-block-start: 0;
+  }
+  #schemeModal .venue-scheme-map:not([hidden]) {
+    height: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .map__condition-tickets.active {
+    margin: 0;
+    overflow-y: auto;
+  }
+  #schemeModal:has(.venue-scheme-map:not([hidden])) .text-under-map {
+    flex: none;
+    margin: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+}

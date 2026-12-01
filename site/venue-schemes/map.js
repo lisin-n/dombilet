@@ -1,0 +1,300 @@
+// Ticket offers and checkout stay in the native market component.
+export function mountMap(root, config, isYas, onChoose, nativeHeader) {
+  const $ = id => root.getElementById(id);
+  const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = value => new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+  const stage = $('map-stage');
+  const selectedPrices = new Set();
+  let inventory = new Map();
+  let animation = 0, gesture = null, pinch = null;
+  let tap = null;
+  const pointers = new Map();
+  const views = new Map([...stage.querySelectorAll('svg.map-svg')].map(svg => {
+    const initial = svg.getAttribute('viewBox').trim().split(/[ ,]+/).map(Number);
+    return [svg.dataset.orient, { svg, initial, landscape: initial, bounds: initial, current: [...initial] }];
+  }));
+  const names = new Map(Object.values(config.sectors).map(s => [s.name.replace(/\s+/g,' ').trim().toUpperCase(),s.id]));
+  stage.querySelectorAll('.map-svg text').forEach(label => {
+    if(label.closest('[data-sector]')) return;
+    const key = names.get(label.textContent.replace(/\s+/g,' ').trim().toUpperCase());
+    if(!key) return;
+    label.dataset.sector = key;
+    label.setAttribute('role','button');
+    label.setAttribute('tabindex','0');
+    label.classList.add('sector-name');
+  });
+
+
+  const available = key => inventory.has(key);
+  const priceFor = key => inventory.get(key)?.price ?? 0;
+  const stockText = key => inventory.get(key)?.stock || '';
+  const priceFilterKey = s => inventory.get(s.id)?.color.toLowerCase();
+  function matchesFilter(sector) {
+    return !selectedPrices.size || (available(sector.id) && selectedPrices.has(priceFilterKey(sector)));
+  }
+  const legend = $('price-legend');
+  function updateLegendEdges() {
+    const remaining = legend.scrollWidth - legend.clientWidth - legend.scrollLeft;
+    legend.classList.toggle('can-scroll-left', legend.scrollLeft > 1);
+    legend.classList.toggle('can-scroll-right', remaining > 1);
+  }
+  legend.addEventListener('scroll', updateLegendEdges, {passive: true});
+  new ResizeObserver(updateLegendEdges).observe(legend);
+  document.fonts.ready.then(updateLegendEdges);
+
+  function renderLegend() {
+    const bands = new Map();
+    for (const item of nativeHeader?.querySelectorAll('[data-colorhover]') || []) {
+      const color = item.dataset.colorhover.toLowerCase();
+      const label = item.querySelector('.item-price')?.textContent.trim();
+      if (/^#[0-9a-f]{6}$/.test(color) && label) bands.set(color, label);
+    }
+    // Older event templates may omit the price legend. Use their sector colours in that case.
+    for (const record of [...inventory.values()].sort((a,b) => a.price-b.price)) {
+      const color = record.color.toLowerCase();
+      if (!bands.has(color)) bands.set(color, record.price.toLocaleString('ru-RU') + ' +');
+    }
+    for (const color of selectedPrices) {
+      if (!bands.has(color)) selectedPrices.delete(color);
+    }
+    legend.innerHTML = [...bands].map(([color,label]) =>
+      `<button type="button" class="price-chip" data-price-filter="${color}" aria-label="${html(label)} ₽" aria-pressed="${selectedPrices.has(color)}" style="--chip:${color};--chip-tint:${color}20"><i aria-hidden="true"></i>${html(label)}</button>`
+    ).join('') + (bands.size ? '<span class="price-currency" aria-hidden="true">₽</span>' : '');
+    updateLegendEdges();
+  }
+  function renderMap() {
+    stage.querySelectorAll('.sector-name[data-sector], .sector-label-link[data-sector]').forEach(label => {
+      const sector = config.sectors[label.dataset.sector];
+      if (!sector) return;
+      const filtered = !matchesFilter(sector);
+      label.classList.toggle('is-filtered', filtered);
+      label.setAttribute('tabindex', filtered ? '-1' : '0');
+      label.setAttribute('aria-disabled', String(filtered));
+    });
+    stage.querySelectorAll('.sector[data-sector]').forEach(group => {
+      const key = group.dataset.sector, sector = config.sectors[key];
+      if (!sector) return;
+      const canBuy = available(key), filtered = !matchesFilter(sector);
+      group.classList.toggle('is-unavailable', !canBuy);
+      group.classList.toggle('is-filtered', filtered);
+      group.classList.remove('sold');
+      group.setAttribute('aria-label', `${sector.name}. ${canBuy ? money(priceFor(key)) + '. ' + stockText(key) : 'Нет в продаже'}`);
+      group.setAttribute('tabindex', filtered ? '-1' : '0');
+
+      group.setAttribute('aria-disabled', String(!canBuy || filtered));
+      const color = canBuy ? inventory.get(key).color : '#c8cec9';
+      group.style.setProperty('--sector-color', color);
+      const surfaces = isYas ? '.sec-shape, .zone-shape' : ':scope > :is(path, rect, polygon)';
+      group.querySelectorAll(surfaces).forEach(shape => shape.classList.add('sector-surface'));
+      if (!isYas) {
+        group.querySelectorAll('text').forEach(text => text.style.setProperty('fill', canBuy && !filtered ? '#ffffff' : '#647168', 'important'));
+      }
+    });
+  }
+
+  function openSector(key) {
+    if (available(key)) onChoose(config.sectors[key],inventory.get(key));
+  }
+  function togglePriceFilter(key) {
+    if (selectedPrices.has(key)) selectedPrices.delete(key);
+    else selectedPrices.add(key);
+    $('price-legend').querySelectorAll('[data-price-filter]').forEach(button => {
+      button.setAttribute('aria-pressed', String(selectedPrices.has(button.dataset.priceFilter)));
+    });
+    renderMap();
+    hideTooltip();
+  }
+  function currentView() { return [...views.values()].find(v=>getComputedStyle(v.svg).display!=='none') || [...views.values()][0]; }
+  function constrain(view, box) {
+    const base = view.bounds;
+    const factor = Math.max(.22,Math.min(1,box[2]/base[2]));
+    box[2] = base[2]*factor; box[3] = base[3]*factor;
+    box[0] = Math.max(base[0],Math.min(base[0]+base[2]-box[2],box[0]));
+    box[1] = Math.max(base[1],Math.min(base[1]+base[3]-box[3],box[1]));
+    return box;
+  }
+  function applyView(view, box) {
+    view.current = constrain(view,box);
+    view.svg.setAttribute('viewBox',view.current.map(n=>n.toFixed(2)).join(' '));
+  }
+  function resizeMap() {
+    const {width, height} = stage.getBoundingClientRect();
+    if (!width || !height) return;
+    const fillViewport = matchMedia('(max-width:760px)').matches;
+    for (const view of views.values()) {
+      const [x, y, w, h] = view.initial;
+      const newHeight = fillViewport ? Math.max(h, w * height / width) : h;
+      const newWidth = fillViewport ? Math.max(w, h * width / height) : w;
+      if (newWidth === view.bounds[2] && newHeight === view.bounds[3]) continue;
+      cancelAnimationFrame(animation);
+      const [currentX, currentY, currentWidth, currentHeight] = view.current;
+      const zoom = currentWidth / view.bounds[2];
+      view.bounds = [x + (w - newWidth) / 2, y + (h - newHeight) / 2, newWidth, newHeight];
+      applyView(view, [
+        currentX + (currentWidth - newWidth * zoom) / 2,
+        currentY + (currentHeight - newHeight * zoom) / 2,
+        newWidth * zoom,
+        newHeight * zoom,
+      ]);
+    }
+  }
+  new ResizeObserver(resizeMap).observe(stage);
+  function animateView(view, target) {
+    cancelAnimationFrame(animation);
+    target=constrain(view,target); const start=[...view.current],t0=performance.now();
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:240;
+    function tick(now) {
+      const t=duration?Math.min(1,(now-t0)/duration):1, ease=1-Math.pow(1-t,3);
+      applyView(view,start.map((n,i)=>n+(target[i]-n)*ease));
+      if(t<1)animation=requestAnimationFrame(tick);
+    }
+    animation=requestAnimationFrame(tick);
+  }
+  function pointInSvg(view,x,y) {
+    const matrix=view.svg.getScreenCTM();
+    return matrix ? new DOMPoint(x,y).matrixTransform(matrix.inverse()) : new DOMPoint();
+  }
+  function zoom(factor,x,y,animated=true) {
+    const view=currentView(),box=[...view.current],rect=view.svg.getBoundingClientRect();
+    const center=pointInSvg(view,x??rect.x+rect.width/2,y??rect.y+rect.height/2);
+    const w=Math.min(view.bounds[2],Math.max(view.bounds[2]*.22,box[2]*factor)),ratio=w/box[2];
+    const next=[center.x-(center.x-box[0])*ratio,center.y-(center.y-box[1])*ratio,w,box[3]*ratio];
+    if(animated) animateView(view,next); else applyView(view,next);
+  }
+  function hideTooltip() {
+    $('map-tooltip').hidden=true;
+    stage.querySelectorAll('.is-hovered').forEach(n=>n.classList.remove('is-hovered'));
+  }
+  function showTooltip(group,event) {
+    const key=group.dataset.sector,sector=config.sectors[key];
+    if(!sector||!matchesFilter(sector)||event.pointerType==='touch'){hideTooltip();return;}
+    stage.querySelectorAll('.is-hovered').forEach(n=>n.classList.remove('is-hovered'));
+    stage.querySelectorAll('.sector[data-sector="' + CSS.escape(key) + '"]').forEach(shape => shape.classList.add('is-hovered'));
+    const tip=$('map-tooltip');
+    const canBuy=available(key);
+    tip.innerHTML=`<strong>${html(sector.name)}</strong><span class="tooltip-price">${canBuy?money(priceFor(key)): 'Нет в продаже'}</span>${canBuy?`<p class="tooltip-stock">${html(stockText(key))}</p>`:''}`;
+    tip.hidden=false;
+    const rect=stage.getBoundingClientRect();
+    const gx=event.clientX-rect.x,gy=event.clientY-rect.y;
+    tip.style.left=Math.max(8,Math.min(rect.width-tip.offsetWidth-8,gx+16))+'px';
+    tip.style.top=Math.max(8,Math.min(rect.height-tip.offsetHeight-8,gy-70))+'px';
+  }
+  function nearby(x,y) {
+    $('nearby-title').textContent='Какой сектор открыть?';
+    $('nearby-dialog').querySelector('.eyebrow').textContent='Рядом несколько секторов';
+    const svg=currentView().svg;
+    const candidates=[...svg.querySelectorAll('.sector[data-sector]')].filter(g=>available(g.dataset.sector) && matchesFilter(config.sectors[g.dataset.sector])).map(g=>{
+      const r=g.getBoundingClientRect();
+      const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
+      return {key:g.dataset.sector,distance:Math.hypot(dx,dy)};
+    }).filter(c=>c.distance<24).sort((a,b)=>a.distance-b.distance).slice(0,3);
+    if(!candidates.length)return;
+    if(candidates.length===1){openSector(candidates[0].key);return;}
+    $('nearby-options').innerHTML=candidates.map(({key})=>`<button type="button" data-open-sector="${key}"><span>${html(config.sectors[key].name)}</span><b>${available(key)?money(priceFor(key)):'Нет билетов'}</b></button>`).join('');
+    $('nearby-dialog').showModal();
+  }
+  stage.addEventListener('pointerdown',event=>{
+    tap = null;
+    if(event.target.closest('button, a')||event.button>0)return;
+    cancelAnimationFrame(animation);hideTooltip();
+    const view=currentView();
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if (pointers.size === 1) {
+      // Touch browsers can retarget a narrow SVG sector to the surrounding map.
+      const hit = event.pointerType === 'touch' ? root.elementFromPoint(event.clientX, event.clientY) : null;
+      const target = hit?.closest('[data-sector]') || event.target.closest('[data-sector]');
+      gesture = {view, startX:event.clientX, startY:event.clientY, start:[...view.current], target, moved:false, pinched:false};
+    }
+    if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),width:view.current[2]};gesture.pinched=true;}
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener('pointermove',event=>{
+    if(!pointers.has(event.pointerId)){
+      const group=event.target.closest('[data-sector]');
+      if(group)showTooltip(group,event);else hideTooltip();
+      return;
+    }
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(pointers.size===2 && pinch){
+      const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);
+      const factor=(pinch.width*pinch.distance/distance)/currentView().current[2];
+      zoom(factor,(a.x+b.x)/2,(a.y+b.y)/2,false);return;
+    }
+    if(!gesture||gesture.pinched)return;
+    const dx=event.clientX-gesture.startX,dy=event.clientY-gesture.startY;
+    if(Math.hypot(dx,dy)<6&&!gesture.moved)return;
+    gesture.moved=true;
+    const scale=gesture.view.svg.getScreenCTM()?.a;
+    const matrix=gesture.view.svg.getScreenCTM();
+    const unit=matrix?Math.hypot(matrix.a,matrix.b):Math.abs(scale||1);
+    applyView(gesture.view,[gesture.start[0]-dx/unit,gesture.start[1]-dy/unit,gesture.start[2],gesture.start[3]]);
+  });
+  function pointerEnd(event,cancelled=false){
+    const wasPointer=pointers.delete(event.pointerId);
+    if(!wasPointer)return;
+    if(!pointers.size){
+      if(gesture&&!gesture.moved&&!gesture.pinched&&!cancelled){
+        tap = {key: gesture.target?.dataset.sector, touch: event.pointerType === 'touch'};
+      }
+      gesture=null;pinch=null;
+    }
+  }
+  stage.addEventListener('pointerup',e=>pointerEnd(e));
+  stage.addEventListener('pointercancel',e=>pointerEnd(e,true));
+  // Open on click, after the touch sequence, so its follow-up click cannot land on the sheet.
+  stage.addEventListener('click', event => {
+    const selection = tap;
+    tap = null;
+    if (!selection || event.target.closest('button, a')) return;
+    if (selection.key) {
+      if (matchesFilter(config.sectors[selection.key])) openSector(selection.key);
+    } else if (selection.touch) nearby(event.clientX, event.clientY);
+  });
+  stage.addEventListener('pointerleave',()=>{if(!pointers.size)hideTooltip();});
+  stage.addEventListener('wheel',event=>{
+    if(!event.ctrlKey&&!event.metaKey)return;
+    event.preventDefault();zoom(event.deltaY>0?1.12:.89,event.clientX,event.clientY,false);
+  },{passive:false});
+  stage.addEventListener('keydown',event=>{
+    const group=event.target.closest('[data-sector]');
+    if(group&&['Enter',' '].includes(event.key)){
+      event.preventDefault();
+      const sector = config.sectors[group.dataset.sector];
+      if (sector && matchesFilter(sector)) openSector(sector.id);
+    }
+    else if(['+','='].includes(event.key)){event.preventDefault();zoom(.8);}
+    else if(event.key==='-'){event.preventDefault();zoom(1.25);}
+  });
+  $('zoom-in').addEventListener('click',()=>zoom(.8));
+  $('zoom-out').addEventListener('click',()=>zoom(1.25));
+  root.addEventListener('click',event=>{
+    const target=event.target.closest('button');
+    if(!target)return;
+    if(target.dataset.priceFilter){togglePriceFilter(target.dataset.priceFilter);return;}
+    if(target.dataset.openSector){if($('nearby-dialog').open)$('nearby-dialog').close();openSector(target.dataset.openSector);return;}
+    if(target.dataset.close){$(target.dataset.close).close();return;}
+  });
+  const phoneLayout=matchMedia('(max-width:760px)');
+  function fitLayout() {
+    views.forEach(view => {
+      view.initial = phoneLayout.matches && !isYas ? [-65,-60,1100,850] : view.landscape;
+      if (isYas) {
+        const [x, y, w, h] = view.landscape;
+        // The circuit spans the width; crop the excess sky and ground at entry.
+        // Keep the extended horizontal overview reachable on both screen shapes.
+        const overviewHeight = h * 0.98;
+        view.initial = [x - w * 0.12, y + (h - overviewHeight) / 2 + 45, w * 1.24, overviewHeight];
+      }
+      view.bounds = view.initial;
+      const [x, y, width, height] = view.bounds;
+      // Leave the full surroundings reachable with the minus button.
+      const scale = isYas ? 0.78 : 0.65;
+      applyView(view, [x + width * (1 - scale) / 2, y + height * (1 - scale) / 2,
+        width * scale, height * scale]);
+    });
+    resizeMap();
+  }
+  phoneLayout.addEventListener('change',fitLayout);
+  fitLayout();
+  return records => { inventory=records; renderLegend(); renderMap(); hideTooltip(); };
+}

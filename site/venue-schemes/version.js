@@ -1,0 +1,397 @@
+import {connectTicketView} from './ticket-view.js';
+// The native map remains the authority for sector IDs, availability and purchase actions.
+const asset = file => new URL(file, import.meta.url);
+const normalize = value => (value || '').toLowerCase().replace(/^(?:сектор|sector|sektor)[ _-]*/u,'').replace(/[^a-zа-яё0-9]/gu,'');
+
+function aliasesFor(config, venue) {
+    const aliases = new Map();
+    for (const sector of Object.values(config.sectors)) {
+        const names = [sector.id, sector.name, sector.alias];
+        if (venue === 'krasnodar') names.push('k' + sector.id);
+        if (sector.id === 'general-admission') names.push('Abu Dhabi Hill');
+        for (const name of names) aliases.set(normalize(name), sector.id);
+    }
+    return aliases;
+}
+
+function inventoryFrom(map, aliases) {
+    const records = new Map();
+    for (const node of map.querySelectorAll('svg g.active, svg g.active-group')) {
+        const d = node.dataset;
+        const key = [node.id, d.id, d.name].map(normalize).map(name => aliases.get(name)).find(Boolean);
+        const price = Number((d.minPrice || d.price || '').replace(/\s/g,'').split(/[-–]/)[0]);
+        // Ambiguous or seat-level markup must stay on the original map.
+        if (!key || records.has(key) || !Number.isFinite(price) || price <= 0 || !(Number(d.count) > 0)) return null;
+        records.set(key, {node, price, stock: d.count + ' бил.', color: /^#[\da-f]{6}$/i.test(d.color) ? d.color : '#598773'});
+    }
+    if (!records.size && !Array.from(map.querySelectorAll('svg g[id]')).some(g => aliases.has(normalize(g.id)))) {
+        return null;
+    }
+    return records;
+}
+
+function mountViewTabs(map) {
+    const trigger = map.querySelector('.text-under-map .js-change-scheme-view');
+    const scheme = map.querySelector('.map__condition-scheme');
+    const list = map.querySelector('.map__condition-tickets');
+    if (!trigger || !scheme || !list) return;
+
+    const tabs = document.createElement('div');
+    tabs.className = 'venue-view-tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Вид выбора билетов');
+    tabs.innerHTML = '<button type="button" data-view="scheme"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m2 4 5-2 6 2 5-2v14l-5 2-6-2-5 2V4Zm5-2v14m6-12v14"/></svg>Схема</button>'
+        + '<button type="button" data-view="list"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 5h11M7 10h11M7 15h11M2 5h1M2 10h1M2 15h1"/></svg>Список</button>';
+    const currentView = () => list.classList.contains('active') ? 'list' : 'scheme';
+    function syncTabs() {
+        scheme.inert = list.classList.contains('active');
+        for (const tab of tabs.children) {
+            tab.setAttribute('aria-pressed', String(tab.dataset.view === currentView()));
+        }
+    }
+    tabs.onclick = event => {
+        const tab = event.target.closest('button');
+        if (tab && tab.dataset.view !== currentView()) trigger.click();
+    };
+    syncTabs();
+    new MutationObserver(syncTabs).observe(list, {attributes:true, attributeFilter:['class']});
+    trigger.after(tabs);
+    trigger.hidden = true;
+}
+
+function mountAerialTiles(svg, overview) {
+    const layer = document.createElementNS(svg.namespaceURI, 'g');
+    layer.setAttribute('class', 'kras-aerial');
+    layer.setAttribute('transform', overview.getAttribute('transform'));
+    overview.after(layer);
+    const tiles = new Map();
+    const originX = overview.x.baseVal.value, originY = overview.y.baseVal.value;
+    const count = 6, span = overview.width.baseVal.value / count;
+    const loading = new Set();
+    let queue = [], visible = new Set(), onScreen = false, timer;
+
+    function loadNext() {
+        while (loading.size < 2 && queue.length) {
+            const {key, col, row} = queue.shift();
+            const tile = document.createElementNS(svg.namespaceURI, 'image');
+            // Overlapping gutters keep neighbouring images seamless at fractional zoom.
+            tile.setAttribute('x', originX + col * span - 1);
+            tile.setAttribute('y', originY + row * span - 1);
+            tile.setAttribute('width', span + 2);
+            tile.setAttribute('height', span + 2);
+            loading.add(key);
+            tiles.set(key, tile);
+            tile.onload = tile.onerror = event => {
+                loading.delete(key);
+                if (event.type === 'error' || !visible.has(key)) {
+                    tiles.delete(key);
+                    tile.remove();
+                }
+                loadNext();
+            };
+            layer.append(tile);
+            tile.setAttribute('href', asset('assets/krasnodar-detail/' + key + '.webp'));
+        }
+    }
+
+    function refresh() {
+        const rect = svg.getBoundingClientRect(), matrix = svg.getScreenCTM();
+        visible = new Set();
+        if (onScreen && svg.classList.contains('realistic') && rect.width && rect.height && matrix) {
+            const inverse = matrix.inverse();
+            const start = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
+            const end = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
+            const centerX = (start.x + end.x) / 2, centerY = (start.y + end.y) / 2;
+            for (let row = Math.max(0, Math.floor((start.y - originY) / span)); row < count && originY + row * span < end.y; row++) {
+                for (let col = Math.max(0, Math.floor((start.x - originX) / span)); col < count && originX + col * span < end.x; col++) {
+                    const key = col + '-' + row;
+                    visible.add(key);
+                    if (tiles.has(key)) continue;
+                    const distance = Math.hypot(originX + (col + .5) * span - centerX, originY + (row + .5) * span - centerY);
+                    queue.push({key, col, row, distance});
+                }
+            }
+        }
+        for (const [key, tile] of tiles) {
+            if (visible.has(key) || loading.has(key)) continue;
+            tile.remove();
+            tiles.delete(key);
+        }
+        queue.sort((a, b) => a.distance - b.distance);
+        loadNext();
+    }
+
+    function schedule() {
+        // Paint the overview first. Rebuild the pending queue after gestures settle.
+        queue = [];
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 90);
+    }
+    new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        schedule();
+    }).observe(svg);
+    new MutationObserver(schedule).observe(svg, {attributes:true, attributeFilter:['class', 'viewBox']});
+    new ResizeObserver(schedule).observe(svg);
+}
+
+function mountKrasnodarBackground(control, shadow) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.hidden = true;
+    control.append(button);
+    let wanted = new URL(location.href).searchParams.get('background') === 'realistic' || control.dataset.defaultBackground === 'realistic';
+    let image, ready = false;
+
+    function sync(active) {
+        const svg = shadow.querySelector('.krasnodar-svg');
+        button.hidden = !active;
+        button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
+        if (!svg) return;
+        svg.classList.toggle('realistic', active && wanted && ready);
+        if (!active || !wanted || image) return;
+        const landscape = svg.querySelector('.kras-landscape');
+        image = document.createElementNS(svg.namespaceURI, 'image');
+        image.setAttribute('class', 'kras-aerial');
+        image.setAttribute('x', '-415');
+        image.setAttribute('y', '-535');
+        image.setAttribute('width', '1800');
+        image.setAttribute('height', '1800');
+        // The illustration uses stadium coordinates. Keep the street labels above it
+        // in their original geographic coordinate system.
+        const m = landscape.transform.baseVal.consolidate().matrix.inverse();
+        image.setAttribute('transform', 'matrix(' + [m.a,m.b,m.c,m.d,m.e,m.f].join(' ') + ')');
+        image.onload = () => {
+            ready = true;
+            sync(!button.hidden);
+            // The paths meet the annex beneath its roof edge in stadium coordinates.
+            const annex = document.createElementNS(svg.namespaceURI, 'image');
+            annex.setAttribute('class', 'kras-aerial');
+            annex.setAttribute('x', '93');
+            annex.setAttribute('y', '4');
+            annex.setAttribute('width', '782');
+            annex.setAttribute('height', '214');
+            annex.setAttribute('href', asset('assets/krasnodar-annex.webp'));
+            svg.querySelector('.kras-promenade').after(annex);
+            mountAerialTiles(svg, image);
+        };
+        image.onerror = () => {
+            image.remove();
+            image = null;
+            wanted = false;
+            updateLink(false);
+            sync(!button.hidden);
+            button.textContent = 'Повторить загрузку подложки';
+        };
+        landscape.insertBefore(image, landscape.querySelector('.surrounding-labels'));
+        image.setAttribute('href', asset('assets/krasnodar-aerial.webp'));
+    }
+    function updateLink(realistic) {
+        const url = new URL(location.href);
+        if (realistic) url.searchParams.set('background', 'realistic');
+        else url.searchParams.delete('background');
+        history.replaceState(history.state, '', url);
+    }
+    button.onclick = () => {
+        wanted = !wanted;
+        updateLink(wanted);
+        sync(true);
+    };
+    return {sync, requested: wanted, reset() { wanted = false; updateLink(false); }};
+}
+
+function fitMobileScheme(modal) {
+    const viewport = window.visualViewport;
+    if (!modal || !viewport) return;
+    function fit() {
+        modal.style.setProperty('--venue-screen-top', viewport.offsetTop + 'px');
+        modal.style.setProperty('--venue-screen-left', viewport.offsetLeft + 'px');
+        modal.style.setProperty('--venue-screen-height', viewport.height + 'px');
+        modal.style.setProperty('--venue-screen-width', viewport.width + 'px');
+    }
+    // The site moves the map into this dialog at the end of its opening transition.
+    modal.addEventListener('shown.bs.modal', () => {
+        fit();
+        viewport.addEventListener('resize', fit);
+        viewport.addEventListener('scroll', fit);
+    });
+    modal.addEventListener('hidden.bs.modal', () => {
+        viewport.removeEventListener('resize', fit);
+        viewport.removeEventListener('scroll', fit);
+    });
+}
+
+async function mount(control) {
+    const venue = control.dataset.venue;
+    const native = control.parentElement.querySelector('#map');
+    mountViewTabs(native.closest('.map'));
+    fitMobileScheme(document.getElementById('schemeModal'));
+    const button = control.querySelector('button');
+    const key = 'venue-map-version:' + venue;
+    const host = document.createElement('div');
+    host.className = 'venue-scheme-map';
+    host.hidden = true;
+    native.before(host);
+    const eventBody = native.closest('.events__body-wrapper');
+    const stickers = eventBody?.parentElement.querySelector(':scope > .events__stickers');
+    if (stickers) stickers.after(control);
+    else (eventBody || native.closest('.map-group') || host).before(control);
+    const shadow = host.attachShadow({mode:'open'});
+    const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
+    let enabled = false, render, aliases, info, selected;
+    const nativeHeader = native.parentElement.querySelector('.map-header');
+    let ticketView;
+    const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
+    function setHeading() {
+        const heading = shadow.querySelector('.venue-event-heading');
+        if (!heading) return;
+        heading.querySelector('h2').textContent = readEvent('title') || document.querySelector('h1')?.textContent.trim() || '';
+        heading.querySelector('p').textContent = readEvent('date') || '';
+    }
+    const sourceHeading = document.querySelector('#schemeModal .modal__event-info');
+    if (sourceHeading) new MutationObserver(setHeading).observe(sourceHeading, {childList:true,subtree:true,characterData:true});
+    new ResizeObserver(([entry]) => {
+        if (entry.contentRect.height) host.style.setProperty('--native-map-height', entry.contentRect.height+'px');
+    }).observe(native);
+    let preferred = false;
+    try { preferred = localStorage.getItem(key) === 'new'; } catch {}
+
+    preferred ||= Boolean(background?.requested);
+
+    function display(active) {
+        enabled = active;
+        host.hidden = !active;
+        background?.sync(active);
+        native.classList.toggle('venue-scheme-original', active);
+        native.inert = active;
+        nativeHeader?.classList.toggle('venue-scheme-header-hidden', active);
+        button.textContent = active ? 'Вернуться к обычной схеме' : 'Новая схема';
+        button.setAttribute('aria-pressed', String(active));
+        if (!active) {
+            ticketView?.reset();
+            info?.close();
+            window.map?.invalidateSize?.({pan:false});
+        }
+    }
+    function showInfo(sector, record) {
+        selected = sector.id;
+        info.querySelector('h2').textContent = sector.name;
+        info.querySelector('[data-stock]').textContent = record.stock;
+        info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
+        const photo = info.querySelector('img');
+        photo.hidden = !sector.photo.src;
+        if (sector.photo.src) {
+            photo.src = asset(sector.photo.src);
+            photo.alt = sector.photo.caption || sector.name;
+        } else photo.removeAttribute('src');
+        info.showModal();
+    }
+    function sync() {
+        if (!render) return;
+        const loading = native.classList.contains('loading');
+        const records = inventoryFrom(native,aliases);
+        const usable = records !== null;
+        if (enabled && !loading && !usable) display(false);
+        control.hidden = !enabled && (!usable || loading);
+        if (enabled || (preferred && usable && !loading)) {
+            if (!enabled) display(true);
+            render(loading ? new Map() : records || new Map());
+        }
+    }
+    async function prepare() {
+        const files = await Promise.all([fetch(asset(venue+'.html')),fetch(asset(venue+'.json'))]);
+        if (!files.every(r=>r.ok)) throw Error('Map assets unavailable');
+        const [markup,config,{mountMap}] = await Promise.all([files[0].text(),files[1].json(),import('./map.js')]);
+        aliases = aliasesFor(config,venue);
+        shadow.innerHTML = markup;
+        setHeading();
+        const css = document.createElement('link');
+        css.rel='stylesheet'; css.href=asset('map.css');
+        const loaded = new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
+        shadow.prepend(css);
+        await loaded;
+        info = document.createElement('dialog');
+        info.className = 'sector-dialog sector-details';
+        info.setAttribute('aria-labelledby', 'sector-details-title');
+        info.innerHTML = `
+            <img class="sector-details-photo" alt="">
+            <div class="sector-details-copy">
+                <h2 id="sector-details-title"></h2>
+                <dl>
+                    <div><dt>В наличии</dt><dd data-stock></dd></div>
+                    <div><dt>Цена</dt><dd data-price></dd></div>
+                </dl>
+            </div>
+            <div class="sector-details-actions">
+                <button type="button" class="button button-primary" data-choose>Выбрать билеты</button>
+                <button type="button" class="button" data-return>Назад к схеме</button>
+            </div>
+            <button type="button" class="close-button" aria-label="Закрыть">×</button>`;
+        shadow.append(info);
+        info.querySelector('.close-button').onclick = () => info.close();
+        // Let the native dialog handle Escape before the surrounding map modal.
+        info.onkeydown = event => {
+            if (event.key === 'Escape') event.stopPropagation();
+        };
+        info.onclick = event => {
+            if (event.target !== info) return;
+            const rect = info.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom) info.close();
+        };
+        info.querySelector('[data-return]').onclick = () => info.close();
+        ticketView = connectTicketView(native, () => {
+            const record = inventoryFrom(native, aliases)?.get(selected);
+            if (enabled && record) showInfo(config.sectors[selected], record);
+        });
+        info.querySelector('[data-choose]').onclick = () => {
+            const record = inventoryFrom(native,aliases)?.get(selected);
+            info.close();
+            if (record && !native.classList.contains('loading')) {
+                // Dispatch the same bubbling click handled by the market's sale-type specific code.
+                ticketView.start(record, venue === 'krasnodar' ? record.color : undefined);
+                record.node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+                // On phones the native map asks to open the sector again; the buyer just confirmed that here.
+                const mobileOpen = document.querySelector('.mobile_sector.active .mobile_sector__button');
+                if (mobileOpen && mobileOpen.dataset.id === record.node.dataset.id) mobileOpen.click();
+            }
+        };
+        render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader);
+    }
+    // Load the drawing only when this venue actually has a buyer who requests it.
+    let ready;
+    async function activate() {
+        button.disabled = true;
+        try {
+            await (ready ||= prepare());
+            const records = inventoryFrom(native,aliases);
+            if (native.classList.contains('loading')) {
+                preferred = true;
+                sync();
+                return;
+            }
+            if (!records) { sync(); return; }
+            display(true);
+            render(records);
+            preferred = true;
+            try { localStorage.setItem(key,'new'); } catch {}
+        } catch (error) {
+            console.warn('Could not load optional map', error);
+            ready = null;
+            display(false);
+            button.textContent = 'Повторить загрузку новой схемы';
+        } finally { button.disabled = false; }
+    }
+    button.onclick = () => {
+        if (!enabled) { activate(); return; }
+        preferred = false;
+        background?.reset();
+        try { localStorage.removeItem(key); } catch {}
+        display(false);
+    };
+    control.hidden = false;
+    new MutationObserver(sync).observe(native,{subtree:true,childList:true,attributes:true,
+        attributeFilter:['id','class','data-price','data-min-price','data-color','data-count','data-name','data-id']});
+    if (preferred) await activate();
+}
+for (const control of document.querySelectorAll('.venue-map-version[data-venue]')) mount(control);

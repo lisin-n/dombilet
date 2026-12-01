@@ -1,13 +1,34 @@
 /* Local adapter for the original page: saved read responses, no production writes. */
 (() => {
   const $ = window.jQuery;
-  const snapshot = window.DOMBILET_SNAPSHOT;
-  const source = 'https://dombilet.ru/sport/hockey/khl/salavat-yulaev-barys-12-nedelya-kkhl/';
+  const source = document.querySelector('link[rel=canonical]').href;
   const nativeFetch = window.fetch.bind(window);
+  const products = new Map();
+
+  function basket() {
+    const items = [...products.values()];
+    return { status: 'success', data: {
+      FULL_PRICE: items.reduce((sum, item) => sum + item.PRICE * item.QUANTITY, 0),
+      PRODUCTS: items, PROMO_CODES: []
+    }};
+  }
+
+  function changeQuantity(product) {
+    const props = Object.fromEntries(product.PROPS.map(p => [p.CODE, p]));
+    const type = props.TYPE.VALUE;
+    const id = type === 'local' ? props.ID_TICKET.VALUE : product.NAME;
+    const key = type + ':' + id;
+    const quantity = Number(product.QUANTITY) + (type === 'local' ? 0 : (products.get(key)?.QUANTITY || 0));
+    if (quantity > 0) products.set(key, { ...product, PROPS: props, QUANTITY: quantity });
+    else products.delete(key);
+    return basket();
+  }
+
   window.fetch = function (input, options) {
-    const path = new URL(typeof input === 'string' ? input : input.url, location.href).pathname;
-    if (path === '/api/controllers/basket/getAllProductsForBasket/') {
-      return Promise.resolve(new Response(JSON.stringify({ status: 'success', data: { FULL_PRICE: 0, PRODUCTS: {}, PROMO_CODES: [] } }), { headers: { 'Content-Type': 'application/json' } }));
+    const path = new URL(input instanceof Request ? input.url : input, location.href).pathname;
+    if (path === '/api/controllers/basket/clear/' || path === '/api/controllers/basket/getAllProductsForBasket/') {
+      if (path.endsWith('/clear/')) products.clear();
+      return Promise.resolve(new Response(JSON.stringify(basket()), { headers: { 'Content-Type': 'application/json' } }));
     }
     if (path.startsWith('/api/') || path.startsWith('/ajax/')) {
       notice();
@@ -36,22 +57,42 @@
     notice.timer = setTimeout(() => { box.hidden = true; }, 6000);
   }
 
+  const read = $.ajax.bind($);
   $.ajax = function (url, options) {
     const opts = typeof url === 'string' ? { ...options, url } : { ...url };
     const path = new URL(opts.url || '', location.href).pathname;
     const data = typeof opts.data === 'string'
       ? Object.fromEntries(new URLSearchParams(opts.data)) : (opts.data || {});
+    const file = {
+      '/ajax/sectors.php': 'sectors.json',
+      '/ajax/ticket-list.php': 'list.html',
+      '/ajax/sector.php': 'sector-' + Number(data.sector) + '.json',
+      '/ajax/ticket-list-sector.php': 'list-' + Number(data.sector) + '.html'
+    }[path];
+    if (file) return read({ ...opts, url: new URL('offers/' + file, location.href).href,
+      type: 'GET', method: 'GET', data: undefined, dataType: 'text',
+      dataFilter(text) {
+        if (path !== '/ajax/sector.php') return text;
+        const sector = JSON.parse(text);
+        for (const seat of sector[1].tickets) seat.selected = products.has('local:' + seat.eid);
+        return JSON.stringify(sector);
+      }
+    });
     const deferred = $.Deferred();
     const xhr = deferred.promise({ abort() {} });
     let value;
-    if (path === '/ajax/sectors.php') value = snapshot.sectors;
-    else if (path === '/ajax/sector.php') value = snapshot.sector[String(data.sector)] || '["",{"tickets":[]}]';
-    else if (path === '/ajax/ticket-list.php') value = snapshot['ticket-list'];
-    else if (path === '/ajax/ticket-list-sector.php') value = snapshot['ticket-list-sector'][String(data.sector)] || '';
-    else if (path === '/api/controllers/basket/get/') value = { status: 'success', data: false };
-    else if (path === '/ajax/checkCart.php') value = [];
+    if (path === '/api/controllers/basket/get/') value = basket();
+    else if (path === '/api/controllers/basket/addProduct/') value = changeQuantity(JSON.parse(data.data));
+    else if (path === '/api/controllers/basket/groupTypeCheck/') {
+      const group = products.get('group:' + data.data.NAME);
+      value = {status: true, data: {quantity: group?.QUANTITY || 0}};
+    }
+    else if (path === '/ajax/checkCart.php') {
+      const count = [...products.values()].filter(p => p.PROPS.TYPE.VALUE === 'group' && Number(p.PRICE) === Number(data.price)).reduce((n, p) => n + p.QUANTITY, 0);
+      value = {success: 'true', quantity: count};
+    }
     else if (path === '/ajax/vote.php') {
-      value = snapshot.vote || {};
+      value = {};
       if (data.vote) notice();
     }
     setTimeout(() => {
