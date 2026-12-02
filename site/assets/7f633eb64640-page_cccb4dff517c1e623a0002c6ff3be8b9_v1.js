@@ -23139,9 +23139,11 @@ $(function() {
                 load_sector_orange()
             }else {
                 setTimeout(() => {
+                    const position = $(".sector_popup.active").offset();
+                    if (!position) return;
                     $("html, body").animate(
                         {
-                            scrollTop: $(".sector_popup.active").offset().top,
+                            scrollTop: position.top,
                             easing: "linear",
                         },
                         500
