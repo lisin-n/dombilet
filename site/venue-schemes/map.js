@@ -2,9 +2,11 @@
 export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   const $ = id => root.getElementById(id);
   const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money = value => new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+  const number = new Intl.NumberFormat('ru-RU');
+  const money = value => number.format(value) + ' ₽';
   const stage = $('map-stage');
   const selectedPrices = new Set();
+  const initialScale = isYas ? 0.78 : 0.65;
   let inventory = new Map();
   let animation = 0, gesture = null, pinch = null;
   let tap = null;
@@ -38,6 +40,10 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     legend.classList.toggle('can-scroll-left', legend.scrollLeft > 1);
     legend.classList.toggle('can-scroll-right', remaining > 1);
   }
+  legend.addEventListener('click', event => {
+    const chip = event.target.closest('[data-price-filter]');
+    if (chip) togglePriceFilter(chip.dataset.priceFilter);
+  });
   legend.addEventListener('scroll', updateLegendEdges, {passive: true});
   new ResizeObserver(updateLegendEdges).observe(legend);
   document.fonts.ready.then(updateLegendEdges);
@@ -62,33 +68,30 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     ).join('') + (bands.size ? '<span class="price-currency" aria-hidden="true">₽</span>' : '');
     updateLegendEdges();
   }
+  function syncStrokeWidth() {
+    const source = inventory.values().next().value?.node;
+    const matrix = source?.getScreenCTM();
+    const width = matrix && Math.hypot(matrix.a, matrix.b);
+    if (width > 0) stage.style.setProperty('--native-sector-stroke', width + 'px');
+  }
   function renderMap() {
-    stage.querySelectorAll('.sector-name[data-sector], .sector-label-link[data-sector]').forEach(label => {
-      const sector = config.sectors[label.dataset.sector];
-      if (!sector) return;
-      const filtered = !matchesFilter(sector);
-      label.classList.toggle('is-filtered', filtered);
-      label.setAttribute('tabindex', filtered ? '-1' : '0');
-      label.setAttribute('aria-disabled', String(filtered));
-    });
-    stage.querySelectorAll('.sector[data-sector]').forEach(group => {
+    syncStrokeWidth();
+    stage.querySelectorAll('.sector[data-sector], .sector-name[data-sector], .sector-label-link[data-sector]').forEach(group => {
       const key = group.dataset.sector, sector = config.sectors[key];
       if (!sector) return;
-      const canBuy = available(key), filtered = !matchesFilter(sector);
+      const canBuy = available(key);
       group.classList.toggle('is-unavailable', !canBuy);
-      group.classList.toggle('is-filtered', filtered);
+      group.classList.toggle('is-filtered', canBuy && !matchesFilter(sector));
+      group.setAttribute('tabindex', canBuy ? '0' : '-1');
+      group.setAttribute('aria-disabled', String(!canBuy));
+      if (!group.classList.contains('sector')) return;
       group.classList.remove('sold');
       group.setAttribute('aria-label', `${sector.name}. ${canBuy ? money(priceFor(key)) + '. ' + stockText(key) : 'Нет в продаже'}`);
-      group.setAttribute('tabindex', filtered ? '-1' : '0');
-
-      group.setAttribute('aria-disabled', String(!canBuy || filtered));
       const color = canBuy ? inventory.get(key).color : '#c8cec9';
       group.style.setProperty('--sector-color', color);
+      if (canBuy) group.style.setProperty('--sector-fill', inventory.get(key).fill);
       const surfaces = isYas ? '.sec-shape, .zone-shape' : ':scope > :is(path, rect, polygon)';
       group.querySelectorAll(surfaces).forEach(shape => shape.classList.add('sector-surface'));
-      if (!isYas) {
-        group.querySelectorAll('text').forEach(text => text.style.setProperty('fill', canBuy && !filtered ? '#ffffff' : '#647168', 'important'));
-      }
     });
   }
 
@@ -98,7 +101,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   function togglePriceFilter(key) {
     if (selectedPrices.has(key)) selectedPrices.delete(key);
     else selectedPrices.add(key);
-    $('price-legend').querySelectorAll('[data-price-filter]').forEach(button => {
+    legend.querySelectorAll('[data-price-filter]').forEach(button => {
       button.setAttribute('aria-pressed', String(selectedPrices.has(button.dataset.priceFilter)));
     });
     renderMap();
@@ -115,11 +118,13 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   }
   function applyView(view, box) {
     view.current = constrain(view,box);
+    view.svg.style.setProperty('--sector-zoom', view.bounds[2] * initialScale / view.current[2]);
     view.svg.setAttribute('viewBox',view.current.map(n=>n.toFixed(2)).join(' '));
   }
   function resizeMap() {
     const {width, height} = stage.getBoundingClientRect();
     if (!width || !height) return;
+    syncStrokeWidth();
     const fillViewport = matchMedia('(max-width:760px)').matches;
     for (const view of views.values()) {
       const [x, y, w, h] = view.initial;
@@ -167,12 +172,19 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   }
   function showTooltip(group,event) {
     const key=group.dataset.sector,sector=config.sectors[key];
-    if(!sector||!matchesFilter(sector)||event.pointerType==='touch'){hideTooltip();return;}
+    if(!sector||event.pointerType==='touch'){hideTooltip();return;}
     stage.querySelectorAll('.is-hovered').forEach(n=>n.classList.remove('is-hovered'));
     stage.querySelectorAll('.sector[data-sector="' + CSS.escape(key) + '"]').forEach(shape => shape.classList.add('is-hovered'));
     const tip=$('map-tooltip');
-    const canBuy=available(key);
-    tip.innerHTML=`<strong>${html(sector.name)}</strong><span class="tooltip-price">${canBuy?money(priceFor(key)): 'Нет в продаже'}</span>${canBuy?`<p class="tooltip-stock">${html(stockText(key))}</p>`:''}`;
+    const record = inventory.get(key);
+    let details = '<span>Нет в продаже</span>';
+    if (record) {
+      const price = record.maxPrice > record.price
+        ? number.format(record.price) + ' - ' + money(record.maxPrice)
+        : money(record.price);
+      details = `<span>Свободных мест - ${number.format(record.count)}</span><span>${price}</span>`;
+    }
+    tip.innerHTML = `<strong>${html(sector.name)}</strong>${details}`;
     tip.hidden=false;
     const rect=stage.getBoundingClientRect();
     const gx=event.clientX-rect.x,gy=event.clientY-rect.y;
@@ -183,7 +195,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     $('nearby-title').textContent='Какой сектор открыть?';
     $('nearby-dialog').querySelector('.eyebrow').textContent='Рядом несколько секторов';
     const svg=currentView().svg;
-    const candidates=[...svg.querySelectorAll('.sector[data-sector]')].filter(g=>available(g.dataset.sector) && matchesFilter(config.sectors[g.dataset.sector])).map(g=>{
+    const candidates=[...svg.querySelectorAll('.sector[data-sector]')].filter(g=>available(g.dataset.sector)).map(g=>{
       const r=g.getBoundingClientRect();
       const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
       return {key:g.dataset.sector,distance:Math.hypot(dx,dy)};
@@ -247,7 +259,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     tap = null;
     if (!selection || event.target.closest('button, a')) return;
     if (selection.key) {
-      if (matchesFilter(config.sectors[selection.key])) openSector(selection.key);
+      openSector(selection.key);
     } else if (selection.touch) nearby(event.clientX, event.clientY);
   });
   stage.addEventListener('pointerleave',()=>{if(!pointers.size)hideTooltip();});
@@ -259,8 +271,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     const group=event.target.closest('[data-sector]');
     if(group&&['Enter',' '].includes(event.key)){
       event.preventDefault();
-      const sector = config.sectors[group.dataset.sector];
-      if (sector && matchesFilter(sector)) openSector(sector.id);
+      openSector(group.dataset.sector);
     }
     else if(['+','='].includes(event.key)){event.preventDefault();zoom(.8);}
     else if(event.key==='-'){event.preventDefault();zoom(1.25);}
@@ -270,7 +281,6 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   root.addEventListener('click',event=>{
     const target=event.target.closest('button');
     if(!target)return;
-    if(target.dataset.priceFilter){togglePriceFilter(target.dataset.priceFilter);return;}
     if(target.dataset.openSector){if($('nearby-dialog').open)$('nearby-dialog').close();openSector(target.dataset.openSector);return;}
     if(target.dataset.close){$(target.dataset.close).close();return;}
   });
@@ -288,7 +298,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
       view.bounds = view.initial;
       const [x, y, width, height] = view.bounds;
       // Leave the full surroundings reachable with the minus button.
-      const scale = isYas ? 0.78 : 0.65;
+      const scale = initialScale;
       applyView(view, [x + width * (1 - scale) / 2, y + height * (1 - scale) / 2,
         width * scale, height * scale]);
     });

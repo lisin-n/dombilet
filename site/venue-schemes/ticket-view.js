@@ -54,20 +54,7 @@ export function connectTicketView(native, reopenDescription) {
         legend.replaceChildren(...entries, key('Недоступно','#ededed'), key('Выбрано','#fff',true));
     }
 
-    function addBack(picker, close) {
-        if (!picker) return;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'venue-description-back';
-        button.textContent = '← Назад к описанию сектора';
-        button.onclick = () => { close(); reopenDescription(); };
-        if (picker === seats) {
-            const map = seats.querySelector('.mapa');
-            map.before(button, legend);
-        } else picker.querySelector('.popup_main_content')?.prepend(button);
-        const visibleClass = picker === seats ? 'active' : 'fancybox-content';
-        const scope = picker === seats ? 'venue-seat-purchase' : 'venue-group-purchase';
-        // A later opening from the ordinary map must use its own controls.
+    function clearOnClose(picker, visibleClass, scope) {
         new MutationObserver(changes => {
             if (!picker.classList.contains(visibleClass) &&
                 changes.some(change => change.oldValue?.split(' ').includes(visibleClass))) {
@@ -76,19 +63,77 @@ export function connectTicketView(native, reopenDescription) {
         }).observe(picker, {attributes:true, attributeFilter:['class'], attributeOldValue:true});
     }
 
-    addBack(seats, () => document.querySelector('.sector_popup__close')?.click());
-    addBack(quantity, () => window.jQuery?.fancybox.close(true, 0));
+    if (seats) {
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'venue-description-back';
+        back.textContent = '← Назад к описанию сектора';
+        back.onclick = () => {
+            document.querySelector('.sector_popup__close')?.click();
+            reopenDescription();
+        };
+        seats.querySelector('.mapa').before(back, legend);
+        clearOnClose(seats, 'active', 'venue-seat-purchase');
+    }
+
+    const photo = document.createElement('img');
+    photo.className = 'venue-group-photo';
+    const details = document.createElement('header');
+    details.className = 'venue-group-details';
+    details.innerHTML = '<h2></h2><p></p>';
+    let quantitySector;
+    if (quantity) {
+        quantity.prepend(photo);
+        const quantityLabel = document.createElement('span');
+        quantityLabel.className = 'venue-group-quantity-label';
+        quantityLabel.textContent = 'Количество билетов';
+        quantity.querySelector('.popup_main_content').prepend(details, quantityLabel);
+        clearOnClose(quantity, 'fancybox-content', 'venue-group-purchase');
+        // The basket check supplies the sector ID and the existing quantity asynchronously.
+        const counter = quantity.querySelector('.popup-group__calc-container');
+        const value = counter.querySelector('.popup-group__seats-cvalue');
+        const updateCounter = () => {
+            if (!quantity.classList.contains('venue-group-purchase')) {
+                counter.inert = false;
+                return;
+            }
+            counter.inert = quantity.dataset.id !== quantitySector;
+            const count = Number(value.textContent);
+            counter.querySelector('.popup-group__seats-control--minus').classList.toggle('disabled', count <= 0);
+            counter.querySelector('.popup-group__seats-control--plus').classList.toggle('disabled', count >= Number(quantity.dataset.maxCount));
+        };
+        const observer = new MutationObserver(updateCounter);
+        observer.observe(quantity, {attributes:true, attributeFilter:['data-id', 'class']});
+        observer.observe(value, {childList:true, characterData:true, subtree:true});
+    }
+
     if (seats) {
         new MutationObserver(updateSeats).observe(seats.querySelector('.mapa'), {
             childList:true, subtree:true, attributes:true, attributeFilter:['data-price']
         });
     }
     return {
-        start(record, baseColor) {
-            sectorColor = baseColor;
+        openQuantity(record, sector, description, photoUrl) {
             const grouped = record.node.classList.contains('active-group') || native.closest('.map')?.dataset.saleType === 'Y';
-            seats?.classList.toggle('venue-seat-purchase', !grouped);
-            quantity?.classList.toggle('venue-group-purchase', grouped);
+            if (!grouped || !quantity) return false;
+            quantitySector = record.node.dataset.id;
+            quantity.classList.add('venue-group-purchase');
+            quantity.removeAttribute('data-id');
+            quantity.querySelector('.popup-group__seats-cvalue').textContent = '0';
+            quantity.querySelector('.popup-group__count-free').textContent = '';
+            quantity.querySelector('.popup-group__price').textContent = record.price.toLocaleString('ru-RU') + ' ₽';
+            details.querySelector('h2').textContent = sector.name;
+            details.querySelector('p').textContent = description;
+            photo.hidden = !photoUrl;
+            if (photoUrl) photo.src = photoUrl;
+            else photo.removeAttribute('src');
+            photo.alt = sector.photo.caption || sector.name;
+            record.node.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
+            return true;
+        },
+        start(baseColor) {
+            sectorColor = baseColor;
+            seats?.classList.add('venue-seat-purchase');
         },
         reset() {
             seats?.classList.remove('venue-seat-purchase');

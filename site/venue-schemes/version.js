@@ -14,15 +14,29 @@ function aliasesFor(config, venue) {
     return aliases;
 }
 
+// Flatten the native half-opacity sector paint over its RGB(227, 231, 234) base.
+function opaqueSectorFill(color) {
+    const backdrop = [227, 231, 234];
+    const channels = backdrop.map((base, i) => {
+        const channel = parseInt(color.slice(1 + i * 2, 3 + i * 2), 16);
+        return Math.round(channel / 2) + Math.floor(base / 2);
+    });
+    return `rgb(${channels.join(', ')})`;
+}
+
 function inventoryFrom(map, aliases) {
     const records = new Map();
     for (const node of map.querySelectorAll('svg g.active, svg g.active-group')) {
         const d = node.dataset;
         const key = [node.id, d.id, d.name].map(normalize).map(name => aliases.get(name)).find(Boolean);
-        const price = Number((d.minPrice || d.price || '').replace(/\s/g,'').split(/[-–]/)[0]);
+        const [low, high] = (d.price || '').replace(/\s/g, '').split(/[-–—]/);
+        const price = Number(d.minPrice?.replace(/\s/g, '') || low);
+        const maxPrice = Number(d.maxPrice?.replace(/\s/g, '') || high || price);
         // Ambiguous or seat-level markup must stay on the original map.
         if (!key || records.has(key) || !Number.isFinite(price) || price <= 0 || !(Number(d.count) > 0)) return null;
-        records.set(key, {node, price, stock: d.count + ' бил.', color: /^#[\da-f]{6}$/i.test(d.color) ? d.color : '#598773'});
+        const color = /^#[\da-f]{6}$/i.test(d.color) ? d.color : '#598773';
+        const fill = opaqueSectorFill(color);
+        records.set(key, {node, price, maxPrice, count: Number(d.count), stock: d.count + ' бил.', color, fill});
     }
     if (!records.size && !Array.from(map.querySelectorAll('svg g[id]')).some(g => aliases.has(normalize(g.id)))) {
         return null;
@@ -30,7 +44,7 @@ function inventoryFrom(map, aliases) {
     return records;
 }
 
-function mountViewTabs(map) {
+function mountViewTabs(map, nativeHeader) {
     const trigger = map.querySelector('.text-under-map .js-change-scheme-view');
     const scheme = map.querySelector('.map__condition-scheme');
     const list = map.querySelector('.map__condition-tickets');
@@ -55,8 +69,39 @@ function mountViewTabs(map) {
     };
     syncTabs();
     new MutationObserver(syncTabs).observe(list, {attributes:true, attributeFilter:['class']});
-    trigger.after(tabs);
-    trigger.hidden = true;
+    const desktop = matchMedia('(min-width:769px)');
+    const header = document.createElement('div');
+    header.className = 'venue-view-header';
+    const prices = document.createElement('div');
+    prices.className = 'venue-desktop-prices';
+    const priceRoot = prices.attachShadow({mode:'open'});
+    header.append(prices);
+    map.prepend(header);
+
+    const marker = document.createComment('native price header');
+    nativeHeader?.before(marker);
+    let legend, legendMarker;
+    function layout() {
+        if (desktop.matches) {
+            if (nativeHeader) header.prepend(nativeHeader);
+            if (legend) priceRoot.append(legend);
+            header.append(tabs);
+        } else {
+            if (nativeHeader) marker.after(nativeHeader);
+            if (legend) legendMarker.after(legend);
+            trigger.after(tabs);
+        }
+        trigger.hidden = !desktop.matches;
+    }
+    desktop.addEventListener('change', layout);
+    layout();
+    return (newLegend, stylesheet) => {
+        legend = newLegend;
+        legendMarker = document.createComment('mobile price legend');
+        legend.before(legendMarker);
+        priceRoot.append(stylesheet.cloneNode());
+        layout();
+    };
 }
 
 function mountAerialTiles(svg, overview) {
@@ -224,7 +269,9 @@ function fitMobileScheme(modal) {
 async function mount(control) {
     const venue = control.dataset.venue;
     const native = control.parentElement.querySelector('#map');
-    mountViewTabs(native.closest('.map'));
+    const nativeHeader = native.parentElement.querySelector('.map-header');
+    const descriptions = JSON.parse(native.parentElement.querySelector('.venue-sector-descriptions')?.textContent || '{}');
+    const attachLegend = mountViewTabs(native.closest('.map'), nativeHeader);
     fitMobileScheme(document.getElementById('schemeModal'));
     const button = control.querySelector('button');
     const key = 'venue-map-version:' + venue;
@@ -239,7 +286,6 @@ async function mount(control) {
     const shadow = host.attachShadow({mode:'open'});
     const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
     let enabled = false, render, aliases, info, selected;
-    const nativeHeader = native.parentElement.querySelector('.map-header');
     let ticketView;
     const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
     function setHeading() {
@@ -275,13 +321,19 @@ async function mount(control) {
     }
     function showInfo(sector, record) {
         selected = sector.id;
+        const text = descriptions[record.node.dataset.pk] || '';
+        const photoUrl = sector.photo.src ? asset(sector.photo.src) : null;
+        if (ticketView.openQuantity(record, sector, text, photoUrl)) return;
         info.querySelector('h2').textContent = sector.name;
         info.querySelector('[data-stock]').textContent = record.stock;
         info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
+        const description = info.querySelector('[data-description]');
+        description.textContent = text;
+        description.hidden = !description.textContent;
         const photo = info.querySelector('img');
         photo.hidden = !sector.photo.src;
-        if (sector.photo.src) {
-            photo.src = asset(sector.photo.src);
+        if (photoUrl) {
+            photo.src = photoUrl;
             photo.alt = sector.photo.caption || sector.name;
         } else photo.removeAttribute('src');
         info.showModal();
@@ -317,6 +369,7 @@ async function mount(control) {
             <img class="sector-details-photo" alt="">
             <div class="sector-details-copy">
                 <h2 id="sector-details-title"></h2>
+                <p data-description></p>
                 <dl>
                     <div><dt>В наличии</dt><dd data-stock></dd></div>
                     <div><dt>Цена</dt><dd data-price></dd></div>
@@ -349,7 +402,7 @@ async function mount(control) {
             info.close();
             if (record && !native.classList.contains('loading')) {
                 // Dispatch the same bubbling click handled by the market's sale-type specific code.
-                ticketView.start(record, venue === 'krasnodar' ? record.color : undefined);
+                ticketView.start(venue === 'krasnodar' ? record.fill : undefined);
                 record.node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
                 // On phones the native map asks to open the sector again; the buyer just confirmed that here.
                 const mobileOpen = document.querySelector('.mobile_sector.active .mobile_sector__button');
@@ -357,6 +410,7 @@ async function mount(control) {
             }
         };
         render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader);
+        attachLegend?.(shadow.getElementById('price-legend'), css);
     }
     // Load the drawing only when this venue actually has a buyer who requests it.
     let ready;
@@ -391,7 +445,7 @@ async function mount(control) {
     };
     control.hidden = false;
     new MutationObserver(sync).observe(native,{subtree:true,childList:true,attributes:true,
-        attributeFilter:['id','class','data-price','data-min-price','data-color','data-count','data-name','data-id']});
+        attributeFilter:['id','class','data-price','data-min-price','data-max-price','data-color','data-count','data-name','data-id']});
     if (preferred) await activate();
 }
 for (const control of document.querySelectorAll('.venue-map-version[data-venue]')) mount(control);
