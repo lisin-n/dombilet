@@ -1,3 +1,4 @@
+import {mountSectorDescription} from './sector-description.js';
 import {createSectorGallery} from './sector-gallery.js';
 import {connectTicketView} from './ticket-view.js';
 // The native map remains the authority for sector IDs, availability and purchase actions.
@@ -300,7 +301,7 @@ async function mount(control) {
     const shadow = host.attachShadow({mode:'open'});
     const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
     let enabled = false, render, aliases, info, selected;
-    let ticketView, gallery, sectors;
+    let ticketView, gallery, sectors, setDescription;
     const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
     function setHeading() {
         const heading = shadow.querySelector('.venue-event-heading');
@@ -343,9 +344,7 @@ async function mount(control) {
         info.querySelector('h2').textContent = sector.name;
         info.querySelector('[data-stock]').textContent = record.stock;
         info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
-        const description = info.querySelector('[data-description]');
-        description.textContent = text;
-        description.hidden = !description.textContent;
+        setDescription(text);
         gallery.setPhotos(photos);
         info.showModal();
     }
@@ -391,6 +390,7 @@ async function mount(control) {
                 <button type="button" class="button" data-return>Назад к схеме</button>
             </div>
             <button type="button" class="close-button" aria-label="Закрыть">×</button>`;
+        setDescription = mountSectorDescription(info.querySelector('[data-description]'));
         gallery = createSectorGallery('sector-gallery');
         info.prepend(gallery.element);
         shadow.append(info);

@@ -1,3 +1,4 @@
+import {mountSectorDescription} from './sector-description.js';
 import {createSectorGallery} from './sector-gallery.js';
 // The native picker owns the ticket selection. These controls only present its state.
 export function connectTicketView(native) {
@@ -73,6 +74,7 @@ export function connectTicketView(native) {
     const details = document.createElement('header');
     details.className = 'venue-group-details';
     details.innerHTML = '<h2></h2><p></p>';
+    const setDescription = mountSectorDescription(details.querySelector('p'));
     let quantitySector;
     if (quantity) {
         quantity.prepend(gallery.element);
@@ -122,7 +124,7 @@ export function connectTicketView(native) {
             const names = (record.node.dataset.name || '').split(',').map(name => name.trim()).filter(Boolean);
             details.querySelector('h2').textContent = names.length > 1 ? names.join(', ') : sector.name;
             quantity.querySelector('.venue-group-placement').hidden = sector.category === 'ga';
-            details.querySelector('p').textContent = description;
+            setDescription(description);
             gallery.setPhotos(photos);
             record.node.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
             return true;

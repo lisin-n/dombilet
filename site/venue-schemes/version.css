@@ -1,4 +1,5 @@
 @import url('./sector-gallery.css');
+@import url('./sector-description.css');
 :root { --venue-watermark:url("../assets/a915e7d1b709-bg-map.webp"); }
 .venue-map-version {display:flex;justify-content:center;padding:8px 0}
 .venue-map-version button {padding:7px 14px;border:1px solid #d9dedb;border-radius:8px;background:white;color:#36403d;font:inherit;cursor:pointer}
@@ -235,7 +236,8 @@
 }
 .venue-group-purchase .venue-group-details { display:block; grid-area:details; min-width:0; margin-bottom:18px; }
 .venue-group-details h2 { margin:0; padding-right:29px; font-size:24px; font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
-.venue-group-details p { margin:9px 0 0; color:#48534e; font-size:15px; line-height:1.45; text-align:left; white-space:pre-line; overflow-wrap:anywhere; }
+.venue-group-details .venue-description { margin-top:9px; }
+.venue-group-details p { margin:0; color:#48534e; font-size:15px; line-height:1.45; text-align:left; white-space:pre-line; overflow-wrap:anywhere; }
 .venue-group-details p:empty, .venue-group-purchase .popup-group__name-sectors,
 .venue-group-purchase .popup-group__help { display:none; }
 .venue-group-purchase .popup-group__vip-text {grid-area:vip; text-align:left;}
@@ -299,7 +301,8 @@
   }
   .venue-group-purchase .venue-group-details { align-self:start; margin:0; }
   .venue-group-details h2 { font-size:19px; }
-  .venue-group-details p { font-size:14px; margin-top:6px; }
+  .venue-group-details .venue-description { margin-top:6px; }
+  .venue-group-details p { font-size:14px; }
   #buy-ticket-popup-group.venue-group-purchase :is(.popup-group__price,.popup-group__count-free) { padding-top:16px; }
   .venue-group-purchase::before { content:""; position:absolute; top:7px; left:50%; transform:translateX(-50%); width:36px; height:4px; background:#d7dcd9; border-radius:4px; }
 }

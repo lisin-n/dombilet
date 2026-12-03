@@ -1,0 +1,15 @@
+.venue-description { position:relative; }
+.venue-description[hidden] { display:none; }
+.venue-description > p {
+  max-height:clamp(100px, 24vh, 194px); max-height:clamp(100px, 24dvh, 194px);
+  overflow-y:auto; scrollbar-width:thin; scrollbar-color:#a1aaa5 transparent;
+}
+.venue-description:is(.has-text-above,.has-text-below) > p { overscroll-behavior-y:contain; padding-right:8px; }
+.venue-description > p:focus-visible { outline:2px solid #bd610a; outline-offset:2px; }
+.venue-description::before, .venue-description::after {
+  content:""; position:absolute; z-index:1; right:8px; left:0; height:18px;
+  pointer-events:none; opacity:0;
+}
+.venue-description::before { top:0; background:linear-gradient(to bottom, rgb(45 56 50 / 20%), transparent); }
+.venue-description::after { bottom:0; background:linear-gradient(to top, rgb(45 56 50 / 20%), transparent); }
+.venue-description.has-text-above::before, .venue-description.has-text-below::after { opacity:1; }
