@@ -1,5 +1,5 @@
 // The native picker owns the ticket selection. These controls only present its state.
-export function connectTicketView(native, reopenDescription) {
+export function connectTicketView(native) {
     const seats = native.parentElement.querySelector('.sector_popup');
     const quantity = document.getElementById('buy-ticket-popup-group');
     const legend = document.createElement('div');
@@ -19,7 +19,7 @@ export function connectTicketView(native, reopenDescription) {
         if (sectorColor) {
             return prices.map((price, rank) => {
                 if (rank === 0) return sectorColor;
-                const step = Math.min(9, 38 / (prices.length - 1));
+                const step = Math.min(25, 65 / (prices.length - 1));
                 const shade = step * rank;
                 return `color-mix(in srgb, ${sectorColor}, black ${shade}%)`;
             });
@@ -64,15 +64,7 @@ export function connectTicketView(native, reopenDescription) {
     }
 
     if (seats) {
-        const back = document.createElement('button');
-        back.type = 'button';
-        back.className = 'venue-description-back';
-        back.textContent = '← Назад к описанию сектора';
-        back.onclick = () => {
-            document.querySelector('.sector_popup__close')?.click();
-            reopenDescription();
-        };
-        seats.querySelector('.mapa').before(back, legend);
+        seats.querySelector('.mapa').before(legend);
         clearOnClose(seats, 'active', 'venue-seat-purchase');
     }
 
@@ -86,7 +78,12 @@ export function connectTicketView(native, reopenDescription) {
         quantity.prepend(photo);
         const quantityLabel = document.createElement('span');
         quantityLabel.className = 'venue-group-quantity-label';
-        quantityLabel.textContent = 'Количество билетов';
+        quantityLabel.textContent = 'Выберите количество билетов';
+        const placement = document.createElement('p');
+        placement.className = 'venue-group-placement';
+        placement.textContent = quantity.querySelector('.popup-group__buy-description')?.textContent.trim()
+            || 'При заказе более одного билета места будут рядом в одном секторе.';
+        quantity.querySelector('.popup_main_content').append(placement);
         quantity.querySelector('.popup_main_content').prepend(details, quantityLabel);
         clearOnClose(quantity, 'fancybox-content', 'venue-group-purchase');
         // The basket check supplies the sector ID and the existing quantity asynchronously.
@@ -122,12 +119,14 @@ export function connectTicketView(native, reopenDescription) {
             quantity.querySelector('.popup-group__seats-cvalue').textContent = '0';
             quantity.querySelector('.popup-group__count-free').textContent = '';
             quantity.querySelector('.popup-group__price').textContent = record.price.toLocaleString('ru-RU') + ' ₽';
-            details.querySelector('h2').textContent = sector.name;
+            const names = (record.node.dataset.name || '').split(',').map(name => name.trim()).filter(Boolean);
+            details.querySelector('h2').textContent = names.length > 1 ? names.join(', ') : sector.name;
+            quantity.querySelector('.venue-group-placement').hidden = sector.category === 'ga';
             details.querySelector('p').textContent = description;
             photo.hidden = !photoUrl;
             if (photoUrl) photo.src = photoUrl;
             else photo.removeAttribute('src');
-            photo.alt = sector.photo.caption || sector.name;
+            photo.alt = sector.photo?.caption || sector.name;
             record.node.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
             return true;
         },

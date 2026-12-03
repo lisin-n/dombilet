@@ -82,20 +82,20 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   align-items:center;
   justify-content:center;
   height:28px;
-  padding:0 12px;
-  gap:4px;
+  padding:0 8px;
+  gap:5px;
   border:2px solid var(--chip);
-  border-radius:12px;
+  border-radius:6px;
   background:var(--chip-tint);
   color:var(--chip);
-  font:500 14px/1 Inter,sans-serif;
+  font:750 11px/1 Manrope,Arial,sans-serif;
   white-space:nowrap;
   cursor:pointer;
   touch-action:manipulation;
 }
 .price-chip i {
-  width:8px;
-  height:8px;
+  width:7px;
+  height:7px;
   border-radius:50%;
   background:var(--chip);
 }
@@ -313,7 +313,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
     display: flex;
     flex-direction: column;
   }
-  .map-card .price-legend { flex: none; }
+  .map-card .price-legend { flex: none; background: #fff var(--venue-watermark) center / 550px auto repeat; }
   .widget-root .map-wrap {
     flex: 1 1 auto;
     min-height: 0;
@@ -337,8 +337,15 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   display: grid;
   grid-template: "photo copy" 1fr "photo actions" auto / minmax(0, 1.25fr) minmax(0, 1fr);
 }
+.sector-gallery { grid-area:photo; position:relative; min-width:0; overflow:hidden; }
+.gallery-controls {
+  position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:4px; background:#172019dc; color:#fff; border-radius:22px;
+}
+.gallery-controls button { width:40px; height:40px; border:0; color:inherit; background:transparent; font:500 25px/1 Arial,sans-serif; }
+.gallery-controls output { white-space:nowrap; font-size:12px; font-variant-numeric:tabular-nums; }
 .sector-details .sector-details-photo {
-  grid-area: photo;
+  position:absolute; inset:0;
   height: 100%;
   min-height: 0;
   max-height: none;
@@ -353,7 +360,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .sector-details dd { margin: 0; font-weight: 700; }
 .sector-details-actions { grid-area: actions; display: grid; gap: 8px; padding: 0 26px 24px; }
 .sector-details .close-button { position: absolute; top: 12px; right: 12px; }
-.sector-details:has(img[hidden]) { width: min(420px, calc(100vw - 40px)); grid-template-columns: 0 minmax(0, 1fr); }
+.sector-details:has(.sector-gallery[hidden]) { width: min(420px, calc(100vw - 40px)); grid-template-columns: 0 minmax(0, 1fr); }
 
 @media (max-width: 768px) {
   .sector-details[open] {
@@ -369,12 +376,12 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
     border-radius: 20px 20px 0 0;
     animation: sector-sheet-in .2s ease-out;
   }
-  .sector-details[open]:has(img[hidden]) { width: 100%; grid-template: "copy" auto "actions" auto / 1fr; }
+  .sector-details[open]:has(.sector-gallery[hidden]) { width: 100%; grid-template: "copy" auto "actions" auto / 1fr; }
   .sector-details::before {
     content: ""; position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
     width: 36px; height: 4px; background: #d7dcd9; border-radius: 4px;
   }
-  .sector-details .sector-details-photo { width: 100%; height: clamp(95px, 24dvh, 185px); border-radius: 10px; min-height: 0; }
+  .sector-details .sector-gallery { width: 100%; height: clamp(95px, 24dvh, 185px); border-radius: 10px; min-height: 0; }
   .sector-details-copy { padding: 4px 0; }
   .sector-details h2 { font-size: 19px; }
   .sector-details dl { margin-top: 12px; gap: 4px; }

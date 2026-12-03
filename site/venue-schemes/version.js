@@ -91,7 +91,7 @@ function mountViewTabs(map, nativeHeader) {
             if (legend) legendMarker.after(legend);
             trigger.after(tabs);
         }
-        trigger.hidden = !desktop.matches;
+        trigger.hidden = true;
     }
     desktop.addEventListener('change', layout);
     layout();
@@ -279,7 +279,7 @@ async function mount(control) {
     const shadow = host.attachShadow({mode:'open'});
     const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
     let enabled = false, render, aliases, info, selected;
-    let ticketView;
+    let ticketView, galleryPhotos = [], photoIndex = 0;
     const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
     function setHeading() {
         const heading = shadow.querySelector('.venue-event-heading');
@@ -312,10 +312,29 @@ async function mount(control) {
             window.map?.invalidateSize?.({pan:false});
         }
     }
+    function showPhoto(index) {
+        photoIndex = index;
+        const photo = galleryPhotos[index];
+        const media = info.querySelector('.sector-gallery');
+        media.hidden = !photo;
+        const img = media.querySelector('img');
+        if (photo) {
+            img.src = asset(photo.src);
+            img.alt = photo.caption || '';
+        } else {
+            img.removeAttribute('src');
+            img.alt = '';
+        }
+        media.querySelector('.gallery-controls').hidden = galleryPhotos.length < 2;
+        media.querySelector('output').textContent = photo ? (index + 1) + ' / ' + galleryPhotos.length : '';
+    }
+
     function showInfo(sector, record) {
         selected = sector.id;
-        const text = descriptions[record.node.dataset.pk] || '';
-        const photoUrl = sector.photo.src ? asset(sector.photo.src) : null;
+        const content = descriptions[record.node.dataset.pk];
+        const text = typeof content === 'string' ? content : content?.description || '';
+        galleryPhotos = (content?.photos ?? sector.photos ?? [sector.photo]).filter(photo => photo?.src);
+        const photoUrl = galleryPhotos.length ? asset(galleryPhotos[0].src) : null;
         if (ticketView.openQuantity(record, sector, text, photoUrl)) return;
         info.querySelector('h2').textContent = sector.name;
         info.querySelector('[data-stock]').textContent = record.stock;
@@ -323,12 +342,7 @@ async function mount(control) {
         const description = info.querySelector('[data-description]');
         description.textContent = text;
         description.hidden = !description.textContent;
-        const photo = info.querySelector('img');
-        photo.hidden = !sector.photo.src;
-        if (photoUrl) {
-            photo.src = photoUrl;
-            photo.alt = sector.photo.caption || sector.name;
-        } else photo.removeAttribute('src');
+        showPhoto(0);
         info.showModal();
     }
     function sync() {
@@ -359,7 +373,14 @@ async function mount(control) {
         info.className = 'sector-dialog sector-details';
         info.setAttribute('aria-labelledby', 'sector-details-title');
         info.innerHTML = `
-            <img class="sector-details-photo" alt="">
+            <div class="sector-gallery">
+                <img class="sector-details-photo" alt="">
+                <div class="gallery-controls" hidden>
+                    <button type="button" data-prev aria-label="Предыдущее фото">‹</button>
+                    <output aria-live="polite"></output>
+                    <button type="button" data-next aria-label="Следующее фото">›</button>
+                </div>
+            </div>
             <div class="sector-details-copy">
                 <h2 id="sector-details-title"></h2>
                 <p data-description></p>
@@ -374,6 +395,8 @@ async function mount(control) {
             </div>
             <button type="button" class="close-button" aria-label="Закрыть">×</button>`;
         shadow.append(info);
+        info.querySelector('[data-prev]').onclick = () => showPhoto((photoIndex + galleryPhotos.length - 1) % galleryPhotos.length);
+        info.querySelector('[data-next]').onclick = () => showPhoto((photoIndex + 1) % galleryPhotos.length);
         info.querySelector('.close-button').onclick = () => info.close();
         // Let the native dialog handle Escape before the surrounding map modal.
         info.onkeydown = event => {
@@ -386,9 +409,16 @@ async function mount(control) {
                 event.clientY < rect.top || event.clientY > rect.bottom) info.close();
         };
         info.querySelector('[data-return]').onclick = () => info.close();
-        ticketView = connectTicketView(native, () => {
-            const record = inventoryFrom(native, aliases)?.get(selected);
-            if (enabled && record) showInfo(config.sectors[selected], record);
+        ticketView = connectTicketView(native);
+        native.closest('.map').querySelector('.map__condition-tickets')?.addEventListener('click', event => {
+            const trigger = event.target.closest('.js-btn-active-group');
+            if (!enabled || !trigger) return;
+            const key = aliases.get(normalize(trigger.dataset.id));
+            const record = inventoryFrom(native, aliases)?.get(key);
+            if (!record) return;
+            event.preventDefault();
+            event.stopPropagation();
+            showInfo(config.sectors[key], record);
         });
         info.querySelector('[data-choose]').onclick = () => {
             const record = inventoryFrom(native,aliases)?.get(selected);
