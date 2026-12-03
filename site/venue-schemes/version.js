@@ -115,6 +115,16 @@ function mountViewTabs(map, nativeHeader) {
     };
 }
 
+function mountEntranceToggle(footer, entrances) {
+    if (!footer || !entrances) return;
+    const label = document.createElement('label');
+    label.className = 'venue-entrance-toggle';
+    label.innerHTML = '<input type="checkbox" role="switch" aria-label="Показать входы"><span><span class="venue-entrance-verb">Показать </span>входы</span>';
+    const input = label.querySelector('input');
+    input.addEventListener('change', () => entrances.setAttribute('display', input.checked ? 'inline' : 'none'));
+    footer.append(label);
+}
+
 function mountAerialTiles(svg, overview) {
     const layer = document.createElementNS(svg.namespaceURI, 'g');
     layer.setAttribute('class', 'kras-aerial');
@@ -421,6 +431,7 @@ async function mount(control) {
         };
         render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader);
         attachLegend?.(shadow.getElementById('price-legend'), css);
+        mountEntranceToggle(native.closest('.map').querySelector('.text-under-map'), shadow.getElementById('kras-entrances'));
     }
     // Load the drawing only when this venue actually has a buyer who requests it.
     let ready;

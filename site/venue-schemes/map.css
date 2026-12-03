@@ -299,6 +299,9 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   .price-legend { padding-top: 15px; }
 }
 
+.kras-entrance-size { transform:scale(var(--entrance-scale, 1)); }
+#kras-entrances text { fill:#ffda4a; font:750 22px/1 Manrope,Arial,sans-serif; text-anchor:middle; dominant-baseline:central; }
+
 .kras-watermark { mix-blend-mode: multiply; }
 .kras-aerial { display:none; pointer-events:none; }
 .krasnodar-svg.realistic .kras-aerial { display:inline; }
