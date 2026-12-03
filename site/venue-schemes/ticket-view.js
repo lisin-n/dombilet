@@ -52,7 +52,7 @@ export function connectTicketView(native) {
             entries.push(key(price.toLocaleString('ru-RU')+' ₽', color));
         }
         for (const place of places) place.style.setProperty('--venue-seat-color', colors.get(Number(place.dataset.price)) || '#808a87');
-        legend.replaceChildren(...entries, key('Недоступно','#ededed'), key('Выбрано','#fff',true));
+        legend.replaceChildren(...entries, key('Недоступно','#ededed'), key('Выбрано','#009540',true));
     }
 
     function clearOnClose(picker, visibleClass, scope) {

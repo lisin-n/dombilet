@@ -30,7 +30,9 @@
 }
 .venue-seat-legend span {display:inline-flex; align-items:center; gap:5px}
 .venue-seat-legend i {width:12px; height:12px; border:1px solid #adb6b1; border-radius:3px}
-.venue-seat-legend i.venue-selected-key {border:2px solid #11a553}
+.venue-seat-legend i.venue-selected-key {
+  border-color:#009540; background-image:url("../assets/1922e6845f43-check-w.svg"); background-position:center; background-size:contain; background-repeat:no-repeat;
+}
 .venue-group-purchase .popup-group__buy-description {display:none}
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) :is(rect,path,polygon) {
   fill:var(--venue-seat-color)!important; stroke:#425149!important; stroke-width:.65px;
