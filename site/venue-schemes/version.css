@@ -30,8 +30,8 @@
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) :is(rect,path,polygon) {
   fill:var(--venue-seat-color)!important; stroke:#425149!important; stroke-width:.65px;
 }
-.map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) text {
-  fill:#18221e!important; paint-order:stroke; stroke:#ffffffb3; stroke-width:1px;
+.map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected) text {
+  fill:#fff!important; stroke:none;
 }
 /* The seat legend already shows the exact prices. */
 .venue-seat-purchase .sector_popup__name--wrap {font-size:0}
