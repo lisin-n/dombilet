@@ -289,7 +289,8 @@
     grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"photo photo" "details details" "vip vip" "price stock" "label counter" "note note" "confirm confirm";
     align-items:center; width:100%; max-height:calc(100dvh - 24px);
-    border-radius:20px 20px 0 0; padding:24px 16px max(16px,env(safe-area-inset-bottom))!important;
+    --venue-sheet-gutter:16px;
+    border-radius:20px 20px 0 0; padding:24px var(--venue-sheet-gutter) max(16px,env(safe-area-inset-bottom))!important;
   }
   #buy-ticket-popup-group.venue-group-purchase:has(.venue-group-photo[hidden]) {
     width:100%; grid-template-columns:minmax(0,1fr) auto;

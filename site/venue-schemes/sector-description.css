@@ -13,3 +13,8 @@
 .venue-description::before { top:0; background:linear-gradient(to bottom, rgb(45 56 50 / 20%), transparent); }
 .venue-description::after { bottom:0; background:linear-gradient(to top, rgb(45 56 50 / 20%), transparent); }
 .venue-description.has-text-above::before, .venue-description.has-text-below::after { opacity:1; }
+@media (max-width:768px) {
+  .venue-description::before, .venue-description::after {
+    inset-inline:calc(0px - var(--venue-sheet-gutter, 0px));
+  }
+}

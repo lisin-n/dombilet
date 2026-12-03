@@ -362,7 +362,8 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
     width: 100%;
     max-width: none;
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
-    padding: 22px 14px max(14px, env(safe-area-inset-bottom));
+    --venue-sheet-gutter: 14px;
+    padding: 22px var(--venue-sheet-gutter) max(14px, env(safe-area-inset-bottom));
     box-sizing: border-box;
     grid-template: "photo" auto "copy" auto "actions" auto / minmax(0, 1fr);
     gap: 16px 14px;
