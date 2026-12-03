@@ -108,12 +108,19 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     hideTooltip();
   }
   function currentView() { return [...views.values()].find(v=>getComputedStyle(v.svg).display!=='none') || [...views.values()][0]; }
+  const phoneLayout = matchMedia(isYas ? '(max-width:760px)' : '(max-width:768px)');
+  function overviewFactor() {
+    return !isYas && phoneLayout.matches ? 1.5 : 1;
+  }
   function constrain(view, box) {
     const base = view.bounds;
-    const factor = Math.max(.22,Math.min(1,box[2]/base[2]));
+    const overview = overviewFactor();
+    const factor = Math.max(.22,Math.min(overview,box[2]/base[2]));
+    const extraX = base[2] * (overview - 1) / 2;
+    const extraY = base[3] * (overview - 1) / 2;
     box[2] = base[2]*factor; box[3] = base[3]*factor;
-    box[0] = Math.max(base[0],Math.min(base[0]+base[2]-box[2],box[0]));
-    box[1] = Math.max(base[1],Math.min(base[1]+base[3]-box[3],box[1]));
+    box[0] = Math.max(base[0]-extraX,Math.min(base[0]+base[2]+extraX-box[2],box[0]));
+    box[1] = Math.max(base[1]-extraY,Math.min(base[1]+base[3]+extraY-box[3],box[1]));
     return box;
   }
   function applyView(view, box) {
@@ -125,7 +132,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     const {width, height} = stage.getBoundingClientRect();
     if (!width || !height) return;
     syncStrokeWidth();
-    const fillViewport = matchMedia('(max-width:760px)').matches;
+    const fillViewport = phoneLayout.matches;
     for (const view of views.values()) {
       const [x, y, w, h] = view.initial;
       const newHeight = fillViewport ? Math.max(h, w * height / width) : h;
@@ -162,7 +169,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   function zoom(factor,x,y,animated=true) {
     const view=currentView(),box=[...view.current],rect=view.svg.getBoundingClientRect();
     const center=pointInSvg(view,x??rect.x+rect.width/2,y??rect.y+rect.height/2);
-    const w=Math.min(view.bounds[2],Math.max(view.bounds[2]*.22,box[2]*factor)),ratio=w/box[2];
+    const w=Math.min(view.bounds[2]*overviewFactor(),Math.max(view.bounds[2]*.22,box[2]*factor)),ratio=w/box[2];
     const next=[center.x-(center.x-box[0])*ratio,center.y-(center.y-box[1])*ratio,w,box[3]*ratio];
     if(animated) animateView(view,next); else applyView(view,next);
   }
@@ -284,7 +291,6 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     if(target.dataset.openSector){if($('nearby-dialog').open)$('nearby-dialog').close();openSector(target.dataset.openSector);return;}
     if(target.dataset.close){$(target.dataset.close).close();return;}
   });
-  const phoneLayout=matchMedia('(max-width:760px)');
   function fitLayout() {
     views.forEach(view => {
       view.initial = phoneLayout.matches && !isYas ? [-65,-60,1100,850] : view.landscape;
