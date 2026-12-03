@@ -107,7 +107,6 @@ function mountViewTabs(map, nativeHeader) {
 function mountAerialTiles(svg, overview) {
     const layer = document.createElementNS(svg.namespaceURI, 'g');
     layer.setAttribute('class', 'kras-aerial');
-    layer.setAttribute('transform', overview.getAttribute('transform'));
     overview.after(layer);
     const tiles = new Map();
     const originX = overview.x.baseVal.value, originY = overview.y.baseVal.value;
@@ -186,14 +185,14 @@ function mountKrasnodarBackground(control, shadow) {
     button.hidden = true;
     control.append(button);
     let wanted = new URL(location.href).searchParams.get('background') === 'realistic' || control.dataset.defaultBackground === 'realistic';
-    let image, ready = false;
+    let image;
 
     function sync(active) {
         const svg = shadow.querySelector('.krasnodar-svg');
         button.hidden = !active;
         button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
         if (!svg) return;
-        svg.classList.toggle('realistic', active && wanted && ready);
+        svg.classList.toggle('realistic', active && wanted);
         if (!active || !wanted || image) return;
         const landscape = svg.querySelector('.kras-landscape');
         image = document.createElementNS(svg.namespaceURI, 'image');
@@ -202,13 +201,7 @@ function mountKrasnodarBackground(control, shadow) {
         image.setAttribute('y', '-535');
         image.setAttribute('width', '1800');
         image.setAttribute('height', '1800');
-        // The illustration uses stadium coordinates. Keep the street labels above it
-        // in their original geographic coordinate system.
-        const m = landscape.transform.baseVal.consolidate().matrix.inverse();
-        image.setAttribute('transform', 'matrix(' + [m.a,m.b,m.c,m.d,m.e,m.f].join(' ') + ')');
         image.onload = () => {
-            ready = true;
-            sync(!button.hidden);
             // The paths meet the annex beneath its roof edge in stadium coordinates.
             const annex = document.createElementNS(svg.namespaceURI, 'image');
             annex.setAttribute('class', 'kras-aerial');
@@ -228,7 +221,7 @@ function mountKrasnodarBackground(control, shadow) {
             sync(!button.hidden);
             button.textContent = 'Повторить загрузку подложки';
         };
-        landscape.insertBefore(image, landscape.querySelector('.surrounding-labels'));
+        landscape.after(image);
         image.setAttribute('href', asset('assets/krasnodar-aerial.webp'));
     }
     function updateLink(realistic) {

@@ -301,6 +301,8 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .kras-watermark { mix-blend-mode: multiply; }
 .kras-aerial { display:none; pointer-events:none; }
 .krasnodar-svg.realistic .kras-aerial { display:inline; }
+.krasnodar-svg.realistic .kras-landscape { display:none; }
+.krasnodar-svg.realistic :is(.kras-map-labels, .kras-watermark) { clip-path:url(#kras-photo-bounds); }
 .krasnodar-svg.realistic .kras-stadium > g > :is(path.cls-6, path.cls-7, #field) { display:none; }
 
 @media (max-width: 768px) {
