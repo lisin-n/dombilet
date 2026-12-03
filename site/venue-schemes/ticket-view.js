@@ -1,3 +1,4 @@
+import {createSectorGallery} from './sector-gallery.js';
 // The native picker owns the ticket selection. These controls only present its state.
 export function connectTicketView(native) {
     const seats = native.parentElement.querySelector('.sector_popup');
@@ -68,14 +69,13 @@ export function connectTicketView(native) {
         clearOnClose(seats, 'active', 'venue-seat-purchase');
     }
 
-    const photo = document.createElement('img');
-    photo.className = 'venue-group-photo';
+    const gallery = createSectorGallery('venue-group-photo');
     const details = document.createElement('header');
     details.className = 'venue-group-details';
     details.innerHTML = '<h2></h2><p></p>';
     let quantitySector;
     if (quantity) {
-        quantity.prepend(photo);
+        quantity.prepend(gallery.element);
         const quantityLabel = document.createElement('span');
         quantityLabel.className = 'venue-group-quantity-label';
         quantityLabel.textContent = 'Выберите количество билетов';
@@ -110,7 +110,7 @@ export function connectTicketView(native) {
         });
     }
     return {
-        openQuantity(record, sector, description, photoUrl) {
+        openQuantity(record, sector, description, photos) {
             const grouped = record.node.classList.contains('active-group') || native.closest('.map')?.dataset.saleType === 'Y';
             if (!grouped || !quantity) return false;
             quantitySector = record.node.dataset.id;
@@ -123,10 +123,7 @@ export function connectTicketView(native) {
             details.querySelector('h2').textContent = names.length > 1 ? names.join(', ') : sector.name;
             quantity.querySelector('.venue-group-placement').hidden = sector.category === 'ga';
             details.querySelector('p').textContent = description;
-            photo.hidden = !photoUrl;
-            if (photoUrl) photo.src = photoUrl;
-            else photo.removeAttribute('src');
-            photo.alt = sector.photo?.caption || sector.name;
+            gallery.setPhotos(photos);
             record.node.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
             return true;
         },

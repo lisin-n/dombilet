@@ -1,3 +1,4 @@
+import {createSectorGallery} from './sector-gallery.js';
 import {connectTicketView} from './ticket-view.js';
 // The native map remains the authority for sector IDs, availability and purchase actions.
 const asset = file => new URL(file, import.meta.url);
@@ -37,6 +38,16 @@ function inventoryFrom(map, aliases) {
         const color = /^#[\da-f]{6}$/i.test(d.color) ? d.color : '#598773';
         const fill = opaqueSectorFill(color);
         records.set(key, {node, price, maxPrice, count: Number(d.count), stock: d.count + ' бил.', color, fill});
+    }
+    // A group offer can cover several named shapes but has only one cart item.
+    for (const [key, record] of Array.from(records)) {
+        if (map.closest('.map')?.dataset.saleType !== 'Y' && !record.node.classList.contains('active-group')) continue;
+        const names = (record.node.dataset.name || '').split(',');
+        if (names.length < 2) continue;
+        const members = names.map(name => aliases.get(normalize(name)));
+        if (!members.includes(key) || members.some(id => !id || (records.has(id) && records.get(id) !== record))) continue;
+        record.members = members;
+        for (const id of members) records.set(id, record);
     }
     if (!records.size && !Array.from(map.querySelectorAll('svg g[id]')).some(g => aliases.has(normalize(g.id)))) {
         return null;
@@ -279,7 +290,7 @@ async function mount(control) {
     const shadow = host.attachShadow({mode:'open'});
     const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
     let enabled = false, render, aliases, info, selected;
-    let ticketView, galleryPhotos = [], photoIndex = 0;
+    let ticketView, gallery, sectors;
     const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
     function setHeading() {
         const heading = shadow.querySelector('.venue-event-heading');
@@ -312,37 +323,20 @@ async function mount(control) {
             window.map?.invalidateSize?.({pan:false});
         }
     }
-    function showPhoto(index) {
-        photoIndex = index;
-        const photo = galleryPhotos[index];
-        const media = info.querySelector('.sector-gallery');
-        media.hidden = !photo;
-        const img = media.querySelector('img');
-        if (photo) {
-            img.src = asset(photo.src);
-            img.alt = photo.caption || '';
-        } else {
-            img.removeAttribute('src');
-            img.alt = '';
-        }
-        media.querySelector('.gallery-controls').hidden = galleryPhotos.length < 2;
-        media.querySelector('output').textContent = photo ? (index + 1) + ' / ' + galleryPhotos.length : '';
-    }
-
     function showInfo(sector, record) {
         selected = sector.id;
         const content = descriptions[record.node.dataset.pk];
         const text = typeof content === 'string' ? content : content?.description || '';
-        galleryPhotos = (content?.photos ?? sector.photos ?? [sector.photo]).filter(photo => photo?.src);
-        const photoUrl = galleryPhotos.length ? asset(galleryPhotos[0].src) : null;
-        if (ticketView.openQuantity(record, sector, text, photoUrl)) return;
+        const memberPhotos = record.members?.map(id => sectors[id].photo);
+        const photos = (content?.photos ?? memberPhotos ?? sector.photos ?? [sector.photo]).filter(photo => photo?.src);
+        if (ticketView.openQuantity(record, sector, text, photos)) return;
         info.querySelector('h2').textContent = sector.name;
         info.querySelector('[data-stock]').textContent = record.stock;
         info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
         const description = info.querySelector('[data-description]');
         description.textContent = text;
         description.hidden = !description.textContent;
-        showPhoto(0);
+        gallery.setPhotos(photos);
         info.showModal();
     }
     function sync() {
@@ -361,6 +355,7 @@ async function mount(control) {
         const files = await Promise.all([fetch(asset(venue+'.html')),fetch(asset(venue+'.json'))]);
         if (!files.every(r=>r.ok)) throw Error('Map assets unavailable');
         const [markup,config,{mountMap}] = await Promise.all([files[0].text(),files[1].json(),import('./map.js')]);
+        sectors = config.sectors;
         aliases = aliasesFor(config,venue);
         shadow.innerHTML = markup;
         setHeading();
@@ -373,14 +368,6 @@ async function mount(control) {
         info.className = 'sector-dialog sector-details';
         info.setAttribute('aria-labelledby', 'sector-details-title');
         info.innerHTML = `
-            <div class="sector-gallery">
-                <img class="sector-details-photo" alt="">
-                <div class="gallery-controls" hidden>
-                    <button type="button" data-prev aria-label="Предыдущее фото">‹</button>
-                    <output aria-live="polite"></output>
-                    <button type="button" data-next aria-label="Следующее фото">›</button>
-                </div>
-            </div>
             <div class="sector-details-copy">
                 <h2 id="sector-details-title"></h2>
                 <p data-description></p>
@@ -394,9 +381,9 @@ async function mount(control) {
                 <button type="button" class="button" data-return>Назад к схеме</button>
             </div>
             <button type="button" class="close-button" aria-label="Закрыть">×</button>`;
+        gallery = createSectorGallery('sector-gallery');
+        info.prepend(gallery.element);
         shadow.append(info);
-        info.querySelector('[data-prev]').onclick = () => showPhoto((photoIndex + galleryPhotos.length - 1) % galleryPhotos.length);
-        info.querySelector('[data-next]').onclick = () => showPhoto((photoIndex + 1) % galleryPhotos.length);
         info.querySelector('.close-button').onclick = () => info.close();
         // Let the native dialog handle Escape before the surrounding map modal.
         info.onkeydown = event => {

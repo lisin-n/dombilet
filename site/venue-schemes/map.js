@@ -109,19 +109,24 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   }
   function currentView() { return [...views.values()].find(v=>getComputedStyle(v.svg).display!=='none') || [...views.values()][0]; }
   const phoneLayout = matchMedia(isYas ? '(max-width:760px)' : '(max-width:768px)');
-  function overviewFactor() {
-    return !isYas && phoneLayout.matches ? 1.5 : 1;
+  const photoRect = $('kras-photo-bounds')?.querySelector('rect');
+  const photoBounds = photoRect && ['x','y','width','height'].map(attr => photoRect[attr].baseVal.value);
+  function panBounds(view) {
+    return phoneLayout.matches && photoBounds ? photoBounds : view.bounds;
+  }
+  function limitWidth(view, width) {
+    const bounds = panBounds(view);
+    const aspect = view.bounds[2] / view.bounds[3];
+    return Math.min(bounds[2], bounds[3] * aspect, view.bounds[2], Math.max(view.bounds[2] * .22, width));
   }
   function constrain(view, box) {
-    const base = view.bounds;
-    const overview = overviewFactor();
-    const factor = Math.max(.22,Math.min(overview,box[2]/base[2]));
-    const extraX = base[2] * (overview - 1) / 2;
-    const extraY = base[3] * (overview - 1) / 2;
-    box[2] = base[2]*factor; box[3] = base[3]*factor;
-    box[0] = Math.max(base[0]-extraX,Math.min(base[0]+base[2]+extraX-box[2],box[0]));
-    box[1] = Math.max(base[1]-extraY,Math.min(base[1]+base[3]+extraY-box[3],box[1]));
-    return box;
+    const [x,y,width,height] = panBounds(view);
+    const w = limitWidth(view, box[2]), h = w * view.bounds[3] / view.bounds[2];
+    return [
+      Math.max(x, Math.min(x + width - w, box[0] + (box[2] - w)/2)),
+      Math.max(y, Math.min(y + height - h, box[1] + (box[3] - h)/2)),
+      w, h
+    ];
   }
   const watermarkPattern = $('kras-map-watermark');
   const watermarkContainers = [root.host.closest('.map'), document.getElementById('schemeModal')];
@@ -181,7 +186,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   function zoom(factor,x,y,animated=true) {
     const view=currentView(),box=[...view.current],rect=view.svg.getBoundingClientRect();
     const center=pointInSvg(view,x??rect.x+rect.width/2,y??rect.y+rect.height/2);
-    const w=Math.min(view.bounds[2]*overviewFactor(),Math.max(view.bounds[2]*.22,box[2]*factor)),ratio=w/box[2];
+    const w=limitWidth(view,box[2]*factor),ratio=w/box[2];
     const next=[center.x-(center.x-box[0])*ratio,center.y-(center.y-box[1])*ratio,w,box[3]*ratio];
     if(animated) animateView(view,next); else applyView(view,next);
   }
@@ -193,9 +198,11 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     const key=group.dataset.sector,sector=config.sectors[key];
     if(!sector||event.pointerType==='touch'){hideTooltip();return;}
     stage.querySelectorAll('.is-hovered').forEach(n=>n.classList.remove('is-hovered'));
-    stage.querySelectorAll('.sector[data-sector="' + CSS.escape(key) + '"]').forEach(shape => shape.classList.add('is-hovered'));
-    const tip=$('map-tooltip');
     const record = inventory.get(key);
+    for (const id of record?.members || [key]) {
+      stage.querySelectorAll('.sector[data-sector="' + CSS.escape(id) + '"]').forEach(shape => shape.classList.add('is-hovered'));
+    }
+    const tip=$('map-tooltip');
     let details = '<span>Нет в продаже</span>';
     if (record) {
       const price = record.maxPrice > record.price
@@ -203,7 +210,8 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
         : money(record.price);
       details = `<span>Свободных мест - ${number.format(record.count)}</span><span>${price}</span>`;
     }
-    tip.innerHTML = `<strong>${html(sector.name)}</strong>${details}`;
+    const title = record?.members ? record.members.map(id => config.sectors[id].name).join(', ') : sector.name;
+    tip.innerHTML = `<strong>${html(title)}</strong>${details}`;
     tip.hidden=false;
     const rect=stage.getBoundingClientRect();
     const gx=event.clientX-rect.x,gy=event.clientY-rect.y;
