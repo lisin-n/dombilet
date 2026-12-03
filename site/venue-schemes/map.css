@@ -84,7 +84,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   height:28px;
   padding:0 8px;
   gap:5px;
-  border:2px solid var(--chip);
+  border:1px solid var(--chip);
   border-radius:6px;
   background:var(--chip-tint);
   color:var(--chip);
@@ -313,7 +313,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
     display: flex;
     flex-direction: column;
   }
-  .map-card .price-legend { flex: none; background: #fff var(--venue-watermark) center / 550px auto repeat; }
+  .map-card .price-legend { flex: none; background: #fff var(--venue-watermark) center / var(--venue-watermark-size,1100px) auto repeat; }
   .widget-root .map-wrap {
     flex: 1 1 auto;
     min-height: 0;

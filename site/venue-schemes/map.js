@@ -123,10 +123,21 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     box[1] = Math.max(base[1]-extraY,Math.min(base[1]+base[3]+extraY-box[3],box[1]));
     return box;
   }
+  const watermarkPattern = $('kras-map-watermark');
+  const watermarkContainers = [root.host.closest('.map'), document.getElementById('schemeModal')];
+  function syncWatermark(view) {
+    if (!watermarkPattern || !view.svg.clientWidth) return;
+    const scale = view.svg.getScreenCTM()?.a;
+    if (!(scale > 0)) return;
+    const size = watermarkPattern.width.baseVal.value * scale + 'px';
+    for (const container of watermarkContainers) container?.style.setProperty('--venue-map-pattern-size', size);
+  }
   function applyView(view, box) {
+    const previousWidth = view.current[2];
     view.current = constrain(view,box);
     view.svg.style.setProperty('--sector-zoom', view.bounds[2] * initialScale / view.current[2]);
     view.svg.setAttribute('viewBox',view.current.map(n=>n.toFixed(2)).join(' '));
+    if (view.current[2] !== previousWidth) syncWatermark(view);
   }
   function resizeMap() {
     const {width, height} = stage.getBoundingClientRect();
@@ -149,6 +160,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
         newHeight * zoom,
       ]);
     }
+    if (watermarkPattern) syncWatermark(currentView());
   }
   new ResizeObserver(resizeMap).observe(stage);
   function animateView(view, target) {

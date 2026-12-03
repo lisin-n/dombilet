@@ -7,7 +7,11 @@
 .map:has(.map__condition-scheme.active .venue-scheme-map:not([hidden])) {padding-top:0}
 .map:has(.venue-view-tabs) > :is(.venue-view-header,.text-under-map),
 #schemeModal:has(.venue-view-tabs) .modal-header {
-  background: #fff var(--venue-watermark) center / 550px auto repeat;
+  background: #fff var(--venue-watermark) center / var(--venue-watermark-size,100%) auto repeat;
+}
+.map:has(.venue-scheme-map:not([hidden])),
+#schemeModal:has(.venue-scheme-map:not([hidden])) {
+  --venue-watermark-size:var(--venue-map-pattern-size,1100px);
 }
 .map > .text-under-map > .text-under-map__vip {margin-left:0}
 @media (max-width: 768px) {
