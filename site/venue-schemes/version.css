@@ -140,6 +140,7 @@
 }
 
 .venue-map-version { flex-wrap:wrap; gap:6px; }
+.venue-map-version .venue-facade-toggle[aria-pressed="true"] { background:#f6eee4; border-color:#bba081; color:#5f4933; }
 .venue-map-version .venue-tree-toggle[aria-pressed="true"] { background:#edf4e9; border-color:#92ae83; color:#365235; }
 .venue-map-version .venue-water-toggle[aria-pressed="true"] { background:#e4f3fa; border-color:#73a6bf; color:#244b60; }
 .venue-map-version button[hidden] { display:none; }

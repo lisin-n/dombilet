@@ -217,10 +217,19 @@ function mountBackground(control, shadow, venue) {
     variantButton.className = isYas ? 'venue-water-toggle' : 'venue-tree-toggle';
     variantButton.textContent = isYas ? 'Светлая вода' : 'Редкие деревья';
     control.append(variantButton);
+    const facadeButton = isYas ? null : document.createElement('button');
+    if (facadeButton) {
+        facadeButton.type = 'button';
+        facadeButton.hidden = true;
+        facadeButton.className = 'venue-facade-toggle';
+        facadeButton.textContent = 'Проёмы фасада';
+        control.append(facadeButton);
+    }
     const defaultBackground = control.dataset.defaultBackground;
     const requestedBackground = new URL(location.href).searchParams.get('background') || defaultBackground;
     const supported = requestedBackground === 'realistic' || requestedBackground === variantMode;
     let mode = supported ? requestedBackground : 'schematic';
+    let openFacade = !isYas && supported && new URL(location.href).searchParams.get('facade') === 'openings';
     let image, loaded = false;
     let sparseImage, sparseReady = false;
 
@@ -251,6 +260,10 @@ function mountBackground(control, shadow, venue) {
         button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
         variantButton.hidden = !active;
         variantButton.setAttribute('aria-pressed', String(variantSelected));
+        if (facadeButton) {
+            facadeButton.hidden = !active;
+            facadeButton.setAttribute('aria-pressed', String(openFacade && wanted));
+        }
         if (!svg) return;
         const showRealistic = active && wanted && loaded;
         if (svg.classList.contains('realistic') !== showRealistic) {
@@ -262,6 +275,11 @@ function mountBackground(control, shadow, venue) {
             svg.classList.toggle('light-water', showRealistic && variantSelected);
             if (showRealistic && variantSelected && tint && !tint.hasAttribute('href')) tint.setAttribute('href', asset('assets/yas-light-water.svg'));
         } else {
+            const facade = svg.querySelector('#kras-facade-openings');
+            svg.classList.toggle('open-facade', showRealistic && openFacade);
+            if (showRealistic && openFacade && !facade.hasAttribute('href')) {
+                facade.setAttribute('href', asset('assets/krasnodar-facade-openings.webp'));
+            }
             svg.classList.toggle('sparse-trees', showRealistic && variantSelected && sparseReady);
             if (showRealistic && variantSelected && !sparseImage) loadSparseTrees(svg);
         }
@@ -314,8 +332,18 @@ function mountBackground(control, shadow, venue) {
         const url = new URL(location.href);
         if (mode === 'schematic' && defaultBackground !== 'realistic') url.searchParams.delete('background');
         else url.searchParams.set('background', mode);
+        if (facadeButton) {
+            if (mode === 'schematic') openFacade = false;
+            if (openFacade) url.searchParams.set('facade', 'openings');
+            else url.searchParams.delete('facade');
+        }
         history.replaceState(history.state, '', url);
     }
+    if (facadeButton) facadeButton.onclick = () => {
+        openFacade = !openFacade;
+        setMode(mode === 'schematic' ? 'realistic' : mode);
+        sync(true);
+    };
     variantButton.onclick = () => {
         setMode(mode === variantMode ? 'realistic' : variantMode);
         sync(true);

@@ -320,7 +320,8 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .yas-reference-map.realistic .yas-schematic-roads,
 .yas-reference-map.realistic use[href="#dbs-geo"],
 .yas-reference-map.realistic .dbs-up > g:not(.sector-label-link, .yas-hotel-label, .yas-landmark) { display:none; }
-.krasnodar-svg.realistic .kras-aerial { display:inline; }
+.krasnodar-svg.realistic .kras-aerial,
+.krasnodar-svg.realistic.open-facade #kras-facade-openings { display:inline; }
 .krasnodar-svg.realistic.sparse-trees .kras-original-trees,
 .krasnodar-svg.realistic:not(.sparse-trees) .kras-sparse-trees { display:none; }
 .krasnodar-svg.realistic .kras-landscape { display:none; }
