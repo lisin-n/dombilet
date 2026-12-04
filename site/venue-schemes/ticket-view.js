@@ -73,8 +73,8 @@ export function connectTicketView(native) {
     const gallery = createSectorGallery('venue-group-photo');
     const details = document.createElement('header');
     details.className = 'venue-group-details';
-    details.innerHTML = '<h2></h2><p></p>';
-    const setDescription = mountSectorDescription(details.querySelector('p'));
+    details.innerHTML = '<p class="venue-group-eyebrow" hidden>Сектора:</p><h2></h2><p data-description></p>';
+    const setDescription = mountSectorDescription(details.querySelector('[data-description]'));
     let quantitySector;
     if (quantity) {
         quantity.prepend(gallery.element);
@@ -122,6 +122,7 @@ export function connectTicketView(native) {
             quantity.querySelector('.popup-group__count-free').textContent = '';
             quantity.querySelector('.popup-group__price').textContent = record.price.toLocaleString('ru-RU') + ' ₽';
             const names = (record.node.dataset.name || '').split(',').map(name => name.trim()).filter(Boolean);
+            details.querySelector('.venue-group-eyebrow').hidden = names.length < 2;
             details.querySelector('h2').textContent = names.length > 1 ? names.join(', ') : sector.name;
             quantity.querySelector('.venue-group-placement').hidden = sector.category === 'ga';
             setDescription(description);

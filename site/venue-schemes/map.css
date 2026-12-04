@@ -355,7 +355,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 }
 .sector-gallery:not([hidden]) { grid-area:photo; display:flex; }
 .sector-details-copy { grid-area: copy; padding: 28px 26px 18px; }
-.sector-details h2 { margin: 0; padding-right: 35px; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.sector-details h2 { margin: 0; padding-right: 35px; font-size: var(--venue-ticket-heading-size); line-height: 1.2; overflow-wrap: anywhere; }
 .sector-details .venue-description { margin-top:12px; }
 .sector-details [data-description] { text-align: left; margin: 0; color: #48534e; font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .sector-details dl { margin: 20px 0 0; display: grid; gap: 8px; }
@@ -388,7 +388,6 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   }
   .sector-details .sector-gallery { width: 100%; height: clamp(95px, 24dvh, 185px); border-radius: 10px; min-height: 0; }
   .sector-details-copy { padding: 4px 0; }
-  .sector-details h2 { font-size: 19px; }
   .sector-details dl { margin-top: 12px; gap: 4px; }
   .sector-details-actions { grid-template-columns: 1fr; padding: 0; }
   .sector-details .close-button { top: 15px; right: 8px; width: 40px; height: 40px; }

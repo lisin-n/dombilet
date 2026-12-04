@@ -1,3 +1,5 @@
+:root, :host { --venue-ticket-heading-size: 20px; }
+
 .venue-description { position:relative; }
 .venue-description[hidden] { display:none; }
 .venue-description > p {
