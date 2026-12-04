@@ -210,20 +210,40 @@ function mountBackground(control, shadow, venue) {
     button.type = 'button';
     button.hidden = true;
     control.append(button);
+    const waterButton = isYas ? document.createElement('button') : null;
+    if (waterButton) {
+        waterButton.type = 'button';
+        waterButton.hidden = true;
+        waterButton.className = 'venue-water-toggle';
+        waterButton.textContent = 'Светлая вода';
+        control.append(waterButton);
+    }
     const defaultBackground = control.dataset.defaultBackground;
     const requestedBackground = new URL(location.href).searchParams.get('background') || defaultBackground;
-    let wanted = requestedBackground === 'realistic';
+    const supported = requestedBackground === 'realistic' || (isYas && requestedBackground === 'light-water');
+    let mode = supported ? requestedBackground : 'schematic';
     let image, loaded = false;
 
     function sync(active) {
         const svg = shadow.querySelector('.map-svg');
+        const wanted = mode !== 'schematic';
+        const lightWater = mode === 'light-water';
         button.hidden = !active;
         button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
+        if (waterButton) {
+            waterButton.hidden = !active;
+            waterButton.setAttribute('aria-pressed', String(lightWater));
+        }
         if (!svg) return;
         const showRealistic = active && wanted && loaded;
         if (svg.classList.contains('realistic') !== showRealistic) {
             svg.classList.toggle('realistic', showRealistic);
             svg.dispatchEvent(new Event('venue-background-change'));
+        }
+        if (isYas) {
+            const tint = svg.querySelector('#yas-water-tint');
+            svg.classList.toggle('light-water', showRealistic && lightWater);
+            if (showRealistic && lightWater && tint && !tint.hasAttribute('href')) tint.setAttribute('href', asset('assets/yas-light-water.svg'));
         }
         if (!active || !wanted || image) return;
         if (isYas) {
@@ -263,25 +283,28 @@ function mountBackground(control, shadow, venue) {
             if (isYas) image.removeAttribute('href');
             else image.remove();
             image = null;
-            wanted = false;
-            updateLink(false);
+            setMode('schematic');
             sync(!button.hidden);
             button.textContent = 'Повторить загрузку подложки';
         };
         image.setAttribute('href', aerialAsset(venue + '-aerial.webp'));
     }
-    function updateLink(realistic) {
+    function setMode(next) {
+        mode = next;
         const url = new URL(location.href);
-        if (realistic || defaultBackground === 'realistic') url.searchParams.set('background', realistic ? 'realistic' : 'schematic');
-        else url.searchParams.delete('background');
+        if (mode === 'schematic' && defaultBackground !== 'realistic') url.searchParams.delete('background');
+        else url.searchParams.set('background', mode);
         history.replaceState(history.state, '', url);
     }
-    button.onclick = () => {
-        wanted = !wanted;
-        updateLink(wanted);
+    if (waterButton) waterButton.onclick = () => {
+        setMode(mode === 'light-water' ? 'realistic' : 'light-water');
         sync(true);
     };
-    return {sync, requested: wanted, reset() { wanted = false; updateLink(false); }};
+    button.onclick = () => {
+        setMode(mode === 'schematic' ? 'realistic' : 'schematic');
+        sync(true);
+    };
+    return {sync, requested: supported, reset() { setMode('schematic'); }};
 }
 
 function fitMobileScheme(modal) {

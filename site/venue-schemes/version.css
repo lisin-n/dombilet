@@ -138,7 +138,8 @@
   }
 }
 
-.venue-map-version[data-venue="krasnodar"] { flex-wrap:wrap; gap:6px; }
+.venue-map-version { flex-wrap:wrap; gap:6px; }
+.venue-map-version .venue-water-toggle[aria-pressed="true"] { background:#e4f3fa; border-color:#73a6bf; color:#244b60; }
 .venue-map-version button[hidden] { display:none; }
 
 @media (max-width: 768px) {
