@@ -317,6 +317,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .yas-reference-map.realistic .hill-schematic-outline { display:none; }
 .yas-reference-map.realistic .hill-label { transform:translate(1203px, 782px) rotate(90deg); }
 .yas-reference-map .yas-aerial-road { font:600 17px Manrope,Arial,sans-serif; fill:#fff; stroke:#41484a; stroke-width:3px; stroke-linejoin:round; paint-order:stroke; }
+.yas-reference-map.realistic .yas-schematic-roof,
 .yas-reference-map.realistic .yas-schematic-roads,
 .yas-reference-map.realistic use[href="#dbs-geo"],
 .yas-reference-map.realistic .dbs-up > g:not(.sector-label-link, .yas-hotel-label, .yas-landmark) { display:none; }
