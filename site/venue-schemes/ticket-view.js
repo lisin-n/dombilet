@@ -7,9 +7,15 @@ export function connectTicketView(native) {
     const legend = document.createElement('div');
     legend.className = 'venue-seat-legend';
     let sectorColor;
+    const selectedSeatPrices = new Set();
 
-    function key(label, color, selected = false) {
-        const item = document.createElement('span');
+    function key(label, color, selected = false, price = null) {
+        const item = document.createElement(price === null ? 'span' : 'button');
+        if (price !== null) {
+            item.type = 'button';
+            item.dataset.seatPrice = String(price);
+            item.setAttribute('aria-pressed', String(selectedSeatPrices.has(price)));
+        }
         const swatch = document.createElement('i');
         swatch.style.backgroundColor = color;
         if (selected) swatch.className = 'venue-selected-key';
@@ -40,19 +46,42 @@ export function connectTicketView(native) {
         });
     }
 
+    function applySeatFilter(places) {
+        for (const place of places) {
+            const muted = selectedSeatPrices.size > 0 && !selectedSeatPrices.has(Number(place.dataset.price));
+            place.classList.toggle('venue-seat-muted', muted);
+        }
+    }
+
+    legend.addEventListener('click', event => {
+        const button = event.target.closest('button[data-seat-price]');
+        if (!button) return;
+        const price = Number(button.dataset.seatPrice);
+        if (selectedSeatPrices.has(price)) selectedSeatPrices.delete(price);
+        else selectedSeatPrices.add(price);
+        button.setAttribute('aria-pressed', String(selectedSeatPrices.has(price)));
+        applySeatFilter(seats.querySelectorAll('.mapa [data-seat][data-price]'));
+    });
+
     function updateSeats() {
         if (!seats?.classList.contains('venue-seat-purchase')) return;
         const places = seats.querySelectorAll('.mapa [data-seat][data-price]');
         const prices = [...new Set(Array.from(places, p => Number(p.dataset.price)))].sort((a,b) => a-b);
+        for (const price of selectedSeatPrices) {
+            if (prices.length < 2 || !prices.includes(price)) selectedSeatPrices.delete(price);
+        }
         const colors = new Map();
         const entries = [];
         const palette = seatColors(prices);
         for (const [rank, price] of prices.entries()) {
             const color = palette[rank];
             colors.set(price, color);
-            entries.push(key(price.toLocaleString('ru-RU')+' ₽', color));
+            entries.push(prices.length === 1
+                ? key('Доступно', color)
+                : key(price.toLocaleString('ru-RU')+' ₽', color, false, price));
         }
         for (const place of places) place.style.setProperty('--venue-seat-color', colors.get(Number(place.dataset.price)) || '#808a87');
+        applySeatFilter(places);
         legend.replaceChildren(...entries, key('Недоступно','#ededed'), key('Выбрано','#009540',true));
     }
 
@@ -131,8 +160,11 @@ export function connectTicketView(native) {
             return true;
         },
         start(baseColor) {
+            selectedSeatPrices.clear();
             sectorColor = baseColor;
+            legend.replaceChildren();
             seats?.classList.add('venue-seat-purchase');
+            updateSeats();
         },
         reset() {
             seats?.classList.remove('venue-seat-purchase');

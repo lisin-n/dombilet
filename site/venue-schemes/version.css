@@ -29,7 +29,13 @@
 .venue-seat-purchase .venue-seat-legend {
   display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:0 16px 8px; font-size:13px;
 }
-.venue-seat-legend span {display:inline-flex; align-items:center; gap:5px}
+.venue-seat-legend :is(span,button) {display:inline-flex; align-items:center; gap:5px}
+.venue-seat-legend button {
+  appearance:none; padding:4px 7px; min-height:30px; border:1px solid #d5dad7; border-radius:6px;
+  background:#fff; color:inherit; font:inherit; cursor:pointer;
+}
+.venue-seat-legend button[aria-pressed="true"] {border-color:#54615b;background:#eef2ef;box-shadow:inset 0 0 0 1px #54615b}
+.venue-seat-legend button:focus-visible {outline:2px solid #1263af;outline-offset:2px}
 .venue-seat-legend i {width:12px; height:12px; border:1px solid #adb6b1; border-radius:3px}
 .venue-seat-legend i.venue-selected-key {
   border-color:#009540; background-image:url("../assets/1922e6845f43-check-w.svg"); background-position:center; background-size:contain; background-repeat:no-repeat;
@@ -41,7 +47,9 @@
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected) text {
   fill:#fff!important; stroke:none;
 }
-/* The seat legend already shows the exact prices. */
+.map .sector_popup.venue-seat-purchase #spartak g.active.venue-seat-muted:not(.selected):not(:hover) {
+  opacity:.32;
+}
 .venue-seat-purchase .sector_popup__header .sector_popup__name { font-size:var(--venue-ticket-heading-size); }
 .venue-seat-purchase .sector_popup__name--wrap {font-size:0}
 .venue-seat-purchase .sector_popup__name--wrap .sector_popup__price {display:none}
