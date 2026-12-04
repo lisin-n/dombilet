@@ -4,7 +4,7 @@ import {connectTicketView} from './ticket-view.js';
 // The native map remains the authority for sector IDs, availability and purchase actions.
 const asset = file => new URL(file, import.meta.url);
 // The north and south tiles now use a four-column grid. Keep cached tiles from the old layout out of it.
-const aerialAsset = file => asset('assets/' + file + (file.startsWith('yas-') ? '?v=4x4-hd' : ''));
+const aerialAsset = file => asset('assets/' + file + (file.startsWith('yas-') ? '?v=4x4-sand' : ''));
 const normalize = value => (value || '').toLowerCase().replace(/^(?:сектор|sector|sektor)[ _-]*/u,'').replace(/[^a-zа-яё0-9]/gu,'');
 
 function aliasesFor(config, venue) {
