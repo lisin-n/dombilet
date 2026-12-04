@@ -38,7 +38,11 @@
 .venue-seat-legend button:focus-visible {outline:2px solid #1263af;outline-offset:2px}
 .venue-seat-legend i {width:12px; height:12px; border:1px solid #adb6b1; border-radius:3px}
 .venue-seat-legend i.venue-selected-key {
-  border-color:#009540; background-image:url("../assets/1922e6845f43-check-w.svg"); background-position:center; background-size:contain; background-repeat:no-repeat;
+  display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-color:#009540;
+}
+.venue-seat-legend .venue-selected-key::after {
+  content:""; box-sizing:border-box; width:5px; height:9px;
+  border:solid white; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg);
 }
 .venue-group-purchase .popup-group__buy-description {display:none}
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) :is(rect,path,polygon) {
