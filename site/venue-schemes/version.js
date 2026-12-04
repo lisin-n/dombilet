@@ -238,6 +238,11 @@ function mountBackground(control, shadow, venue) {
         image.onload = () => {
             if (isYas) {
                 mountAerialTiles(svg, image, 'yas-detail', 4, 1.5625);
+                for (const side of ['north', 'south']) {
+                    const extension = svg.querySelector('#yas-' + side + '-overview');
+                    extension.setAttribute('href', asset('assets/yas-' + side + '.webp'));
+                    mountAerialTiles(svg, extension, 'yas-' + side, 2, 1.5625);
+                }
             } else {
                 const annex = document.createElementNS(svg.namespaceURI, 'image');
                 annex.setAttribute('class', 'kras-aerial');

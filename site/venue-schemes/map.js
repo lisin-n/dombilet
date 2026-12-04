@@ -109,7 +109,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
   }
   function currentView() { return [...views.values()].find(v=>getComputedStyle(v.svg).display!=='none') || [...views.values()][0]; }
   const phoneLayout = matchMedia(isYas ? '(max-width:760px)' : '(max-width:768px)');
-  const photoRect = isYas ? $('yas-aerial-overview') : $('kras-photo-bounds')?.querySelector('rect');
+  const photoRect = isYas ? $('yas-photo-bounds') : $('kras-photo-bounds')?.querySelector('rect');
   const photoBounds = photoRect && ['x','y','width','height'].map(attr => photoRect[attr].baseVal.value);
   function panBounds(view) {
     const usePhotoBounds = isYas ? view.svg.classList.contains('realistic') : phoneLayout.matches;
@@ -176,7 +176,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
   }
   new ResizeObserver(() => resizeMap()).observe(stage);
   if (isYas) {
-    for (const view of views.values()) view.svg.addEventListener('venue-background-change', () => resizeMap(true));
+    for (const view of views.values()) view.svg.addEventListener('venue-background-change', () => phoneLayout.matches ? fitLayout() : resizeMap(true));
   }
   function animateView(view, target) {
     cancelAnimationFrame(animation);
@@ -334,7 +334,8 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
       view.bounds = view.initial;
       const [x, y, width, height] = view.bounds;
       // Leave the full surroundings reachable with the minus button.
-      const scale = isYas && realisticOnOpen && !phoneLayout.matches ? 0.9 : initialScale;
+      const mobileCircuit = isYas && phoneLayout.matches && view.svg.classList.contains('realistic');
+      const scale = mobileCircuit ? 0.82 : isYas && realisticOnOpen && !phoneLayout.matches ? 0.9 : initialScale;
       applyView(view, [x + width * (1 - scale) / 2, y + height * (1 - scale) / 2,
         width * scale, height * scale]);
     });
