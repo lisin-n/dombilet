@@ -13,7 +13,7 @@ const layers = [
     { input: master, folder: 'yas-detail', preview: 'yas-aerial', width: 4608, height: 3072, count: 4, gutter: 3, previewWidth: 768, quality: 84 },
     ...['north', 'south'].map(side => ({
         input: join(dirname(master), 'surroundings-' + side + '.png'), folder: 'yas-' + side, preview: 'yas-' + side,
-        width: 1536, height: 1536, count: 2, gutter: 1, previewWidth: 320, quality: 80
+        width: 4608, height: 4608, count: 4, gutter: 3, previewWidth: 768, quality: 84
     }))
 ];
 
@@ -22,7 +22,7 @@ try {
         const directory = join(workspace, folder);
         mkdirSync(directory);
         const padded = join(directory, 'padded.png');
-        // At either resolution the gutter occupies 1.5625 SVG units.
+        // Three source pixels occupy 1.5625 SVG units on every layer.
         const filter = [
             'scale=' + width + ':' + height + ':flags=lanczos', 'format=rgb24',
             'pad=' + (width + 2 * gutter) + ':' + (height + 2 * gutter) + ':' + gutter + ':' + gutter,

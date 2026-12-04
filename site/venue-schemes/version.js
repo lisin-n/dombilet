@@ -3,6 +3,8 @@ import {createSectorGallery} from './sector-gallery.js';
 import {connectTicketView} from './ticket-view.js';
 // The native map remains the authority for sector IDs, availability and purchase actions.
 const asset = file => new URL(file, import.meta.url);
+// The north and south tiles now use a four-column grid. Keep cached tiles from the old layout out of it.
+const aerialAsset = file => asset('assets/' + file + (file.startsWith('yas-') ? '?v=4x4-hd' : ''));
 const normalize = value => (value || '').toLowerCase().replace(/^(?:сектор|sector|sektor)[ _-]*/u,'').replace(/[^a-zа-яё0-9]/gu,'');
 
 function aliasesFor(config, venue) {
@@ -157,7 +159,7 @@ function mountAerialTiles(svg, overview, folder, count, gutter) {
                 loadNext();
             };
             layer.append(tile);
-            tile.setAttribute('href', asset('assets/' + folder + '/' + key + '.webp'));
+            tile.setAttribute('href', aerialAsset(folder + '/' + key + '.webp'));
         }
     }
 
@@ -240,8 +242,8 @@ function mountBackground(control, shadow, venue) {
                 mountAerialTiles(svg, image, 'yas-detail', 4, 1.5625);
                 for (const side of ['north', 'south']) {
                     const extension = svg.querySelector('#yas-' + side + '-overview');
-                    extension.setAttribute('href', asset('assets/yas-' + side + '.webp'));
-                    mountAerialTiles(svg, extension, 'yas-' + side, 2, 1.5625);
+                    extension.setAttribute('href', aerialAsset('yas-' + side + '.webp'));
+                    mountAerialTiles(svg, extension, 'yas-' + side, 4, 1.5625);
                 }
             } else {
                 const annex = document.createElementNS(svg.namespaceURI, 'image');
@@ -266,7 +268,7 @@ function mountBackground(control, shadow, venue) {
             sync(!button.hidden);
             button.textContent = 'Повторить загрузку подложки';
         };
-        image.setAttribute('href', asset('assets/' + venue + '-aerial.webp'));
+        image.setAttribute('href', aerialAsset(venue + '-aerial.webp'));
     }
     function updateLink(realistic) {
         const url = new URL(location.href);
