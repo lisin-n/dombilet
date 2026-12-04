@@ -166,7 +166,7 @@ function mountAerialTiles(svg, overview, folder, count, gutter) {
     function refresh() {
         const rect = svg.getBoundingClientRect(), matrix = svg.getScreenCTM();
         visible = new Set();
-        if (onScreen && svg.classList.contains('realistic') && rect.width && rect.height && matrix) {
+        if (onScreen && svg.classList.contains('realistic') && rect.width && rect.height && matrix && getComputedStyle(overview).display !== 'none') {
             const inverse = matrix.inverse();
             const start = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
             const end = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
@@ -210,30 +210,47 @@ function mountBackground(control, shadow, venue) {
     button.type = 'button';
     button.hidden = true;
     control.append(button);
-    const waterButton = isYas ? document.createElement('button') : null;
-    if (waterButton) {
-        waterButton.type = 'button';
-        waterButton.hidden = true;
-        waterButton.className = 'venue-water-toggle';
-        waterButton.textContent = 'Светлая вода';
-        control.append(waterButton);
-    }
+    const variantMode = isYas ? 'light-water' : 'sparse-green';
+    const variantButton = document.createElement('button');
+    variantButton.type = 'button';
+    variantButton.hidden = true;
+    variantButton.className = isYas ? 'venue-water-toggle' : 'venue-tree-toggle';
+    variantButton.textContent = isYas ? 'Светлая вода' : 'Редкие деревья';
+    control.append(variantButton);
     const defaultBackground = control.dataset.defaultBackground;
     const requestedBackground = new URL(location.href).searchParams.get('background') || defaultBackground;
-    const supported = requestedBackground === 'realistic' || (isYas && requestedBackground === 'light-water');
+    const supported = requestedBackground === 'realistic' || requestedBackground === variantMode;
     let mode = supported ? requestedBackground : 'schematic';
     let image, loaded = false;
+    let sparseImage, sparseReady = false;
+
+    function loadSparseTrees(svg) {
+        sparseImage = image.cloneNode(false);
+        sparseImage.removeAttribute('href');
+        sparseImage.setAttribute('class', 'kras-aerial kras-sparse-trees');
+        image.before(sparseImage);
+        sparseImage.onload = () => {
+            sparseReady = true;
+            mountAerialTiles(svg, sparseImage, 'krasnodar-sparse-detail', 6, 1);
+            sync(!button.hidden);
+        };
+        sparseImage.onerror = () => {
+            sparseImage.remove();
+            sparseImage = null;
+            if (mode === variantMode) setMode('realistic');
+            sync(!button.hidden);
+        };
+        sparseImage.setAttribute('href', asset('assets/krasnodar-sparse-aerial.webp'));
+    }
 
     function sync(active) {
         const svg = shadow.querySelector('.map-svg');
         const wanted = mode !== 'schematic';
-        const lightWater = mode === 'light-water';
+        const variantSelected = mode === variantMode;
         button.hidden = !active;
         button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
-        if (waterButton) {
-            waterButton.hidden = !active;
-            waterButton.setAttribute('aria-pressed', String(lightWater));
-        }
+        variantButton.hidden = !active;
+        variantButton.setAttribute('aria-pressed', String(variantSelected));
         if (!svg) return;
         const showRealistic = active && wanted && loaded;
         if (svg.classList.contains('realistic') !== showRealistic) {
@@ -242,15 +259,18 @@ function mountBackground(control, shadow, venue) {
         }
         if (isYas) {
             const tint = svg.querySelector('#yas-water-tint');
-            svg.classList.toggle('light-water', showRealistic && lightWater);
-            if (showRealistic && lightWater && tint && !tint.hasAttribute('href')) tint.setAttribute('href', asset('assets/yas-light-water.svg'));
+            svg.classList.toggle('light-water', showRealistic && variantSelected);
+            if (showRealistic && variantSelected && tint && !tint.hasAttribute('href')) tint.setAttribute('href', asset('assets/yas-light-water.svg'));
+        } else {
+            svg.classList.toggle('sparse-trees', showRealistic && variantSelected && sparseReady);
+            if (showRealistic && variantSelected && !sparseImage) loadSparseTrees(svg);
         }
         if (!active || !wanted || image) return;
         if (isYas) {
             image = svg.querySelector('#yas-aerial-overview');
         } else {
             image = document.createElementNS(svg.namespaceURI, 'image');
-            image.setAttribute('class', 'kras-aerial');
+            image.setAttribute('class', 'kras-aerial kras-original-trees');
             image.setAttribute('x', '-415');
             image.setAttribute('y', '-535');
             image.setAttribute('width', '1800');
@@ -296,8 +316,8 @@ function mountBackground(control, shadow, venue) {
         else url.searchParams.set('background', mode);
         history.replaceState(history.state, '', url);
     }
-    if (waterButton) waterButton.onclick = () => {
-        setMode(mode === 'light-water' ? 'realistic' : 'light-water');
+    variantButton.onclick = () => {
+        setMode(mode === variantMode ? 'realistic' : variantMode);
         sync(true);
     };
     button.onclick = () => {
