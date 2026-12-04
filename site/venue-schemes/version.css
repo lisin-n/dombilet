@@ -3,7 +3,7 @@
 :root { --venue-watermark:url("../assets/a915e7d1b709-bg-map.webp"); }
 .venue-map-version {display:flex;justify-content:center;padding:8px 0}
 .venue-map-version button {padding:7px 14px;border:1px solid #d9dedb;border-radius:8px;background:white;color:#36403d;font:inherit;cursor:pointer}
-.venue-scheme-original {position:absolute!important;visibility:hidden!important;pointer-events:none!important;width:100%}
+.venue-scheme-original {position:absolute!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:100%}
 .venue-scheme-header-hidden,.venue-scheme-map[hidden],.venue-map-version[hidden] {display:none!important}
 .map__condition-scheme:has(.modal--mobile_hide) .venue-scheme-map {display:none}
 .map:has(.map__condition-scheme.active .venue-scheme-map:not([hidden])) {padding-top:0}

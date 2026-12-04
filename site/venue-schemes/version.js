@@ -126,13 +126,13 @@ function mountEntranceToggle(footer, entrances) {
     footer.append(label);
 }
 
-function mountAerialTiles(svg, overview) {
+function mountAerialTiles(svg, overview, folder, count, gutter) {
     const layer = document.createElementNS(svg.namespaceURI, 'g');
-    layer.setAttribute('class', 'kras-aerial');
+    layer.setAttribute('class', overview.getAttribute('class'));
     overview.after(layer);
     const tiles = new Map();
     const originX = overview.x.baseVal.value, originY = overview.y.baseVal.value;
-    const count = 6, span = overview.width.baseVal.value / count;
+    const spanX = overview.width.baseVal.value / count, spanY = overview.height.baseVal.value / count;
     const loading = new Set();
     let queue = [], visible = new Set(), onScreen = false, timer;
 
@@ -141,10 +141,11 @@ function mountAerialTiles(svg, overview) {
             const {key, col, row} = queue.shift();
             const tile = document.createElementNS(svg.namespaceURI, 'image');
             // Overlapping gutters keep neighbouring images seamless at fractional zoom.
-            tile.setAttribute('x', originX + col * span - 1);
-            tile.setAttribute('y', originY + row * span - 1);
-            tile.setAttribute('width', span + 2);
-            tile.setAttribute('height', span + 2);
+            tile.setAttribute('x', originX + col * spanX - gutter);
+            tile.setAttribute('y', originY + row * spanY - gutter);
+            tile.setAttribute('width', spanX + 2 * gutter);
+            tile.setAttribute('height', spanY + 2 * gutter);
+            tile.setAttribute('preserveAspectRatio', 'none');
             loading.add(key);
             tiles.set(key, tile);
             tile.onload = tile.onerror = event => {
@@ -156,7 +157,7 @@ function mountAerialTiles(svg, overview) {
                 loadNext();
             };
             layer.append(tile);
-            tile.setAttribute('href', asset('assets/krasnodar-detail/' + key + '.webp'));
+            tile.setAttribute('href', asset('assets/' + folder + '/' + key + '.webp'));
         }
     }
 
@@ -168,12 +169,12 @@ function mountAerialTiles(svg, overview) {
             const start = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
             const end = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
             const centerX = (start.x + end.x) / 2, centerY = (start.y + end.y) / 2;
-            for (let row = Math.max(0, Math.floor((start.y - originY) / span)); row < count && originY + row * span < end.y; row++) {
-                for (let col = Math.max(0, Math.floor((start.x - originX) / span)); col < count && originX + col * span < end.x; col++) {
+            for (let row = Math.max(0, Math.floor((start.y - originY) / spanY)); row < count && originY + row * spanY < end.y; row++) {
+                for (let col = Math.max(0, Math.floor((start.x - originX) / spanX)); col < count && originX + col * spanX < end.x; col++) {
                     const key = col + '-' + row;
                     visible.add(key);
                     if (tiles.has(key)) continue;
-                    const distance = Math.hypot(originX + (col + .5) * span - centerX, originY + (row + .5) * span - centerY);
+                    const distance = Math.hypot(originX + (col + .5) * spanX - centerX, originY + (row + .5) * spanY - centerY);
                     queue.push({key, col, row, distance});
                 }
             }
@@ -201,54 +202,70 @@ function mountAerialTiles(svg, overview) {
     new ResizeObserver(schedule).observe(svg);
 }
 
-function mountKrasnodarBackground(control, shadow) {
+function mountBackground(control, shadow, venue) {
+    const isYas = venue === 'yas';
     const button = document.createElement('button');
     button.type = 'button';
     button.hidden = true;
     control.append(button);
-    let wanted = new URL(location.href).searchParams.get('background') === 'realistic' || control.dataset.defaultBackground === 'realistic';
-    let image;
+    const defaultBackground = control.dataset.defaultBackground;
+    const requestedBackground = new URL(location.href).searchParams.get('background') || defaultBackground;
+    let wanted = requestedBackground === 'realistic';
+    let image, loaded = false;
 
     function sync(active) {
-        const svg = shadow.querySelector('.krasnodar-svg');
+        const svg = shadow.querySelector('.map-svg');
         button.hidden = !active;
         button.textContent = wanted ? 'Схематичная подложка' : 'Реалистичная подложка';
         if (!svg) return;
-        svg.classList.toggle('realistic', active && wanted);
+        const showRealistic = active && wanted && loaded;
+        if (svg.classList.contains('realistic') !== showRealistic) {
+            svg.classList.toggle('realistic', showRealistic);
+            svg.dispatchEvent(new Event('venue-background-change'));
+        }
         if (!active || !wanted || image) return;
-        const landscape = svg.querySelector('.kras-landscape');
-        image = document.createElementNS(svg.namespaceURI, 'image');
-        image.setAttribute('class', 'kras-aerial');
-        image.setAttribute('x', '-415');
-        image.setAttribute('y', '-535');
-        image.setAttribute('width', '1800');
-        image.setAttribute('height', '1800');
+        if (isYas) {
+            image = svg.querySelector('#yas-aerial-overview');
+        } else {
+            image = document.createElementNS(svg.namespaceURI, 'image');
+            image.setAttribute('class', 'kras-aerial');
+            image.setAttribute('x', '-415');
+            image.setAttribute('y', '-535');
+            image.setAttribute('width', '1800');
+            image.setAttribute('height', '1800');
+            svg.querySelector('.kras-landscape').after(image);
+        }
         image.onload = () => {
-            // The paths meet the annex beneath its roof edge in stadium coordinates.
-            const annex = document.createElementNS(svg.namespaceURI, 'image');
-            annex.setAttribute('class', 'kras-aerial');
-            annex.setAttribute('x', '93');
-            annex.setAttribute('y', '4');
-            annex.setAttribute('width', '782');
-            annex.setAttribute('height', '214');
-            annex.setAttribute('href', asset('assets/krasnodar-annex.webp'));
-            svg.querySelector('.kras-promenade').after(annex);
-            mountAerialTiles(svg, image);
+            if (isYas) {
+                mountAerialTiles(svg, image, 'yas-detail', 4, 1.5625);
+            } else {
+                const annex = document.createElementNS(svg.namespaceURI, 'image');
+                annex.setAttribute('class', 'kras-aerial');
+                annex.setAttribute('x', '93');
+                annex.setAttribute('y', '4');
+                annex.setAttribute('width', '782');
+                annex.setAttribute('height', '214');
+                annex.setAttribute('href', asset('assets/krasnodar-annex.webp'));
+                svg.querySelector('.kras-promenade').after(annex);
+                mountAerialTiles(svg, image, 'krasnodar-detail', 6, 1);
+            }
+            loaded = true;
+            sync(!button.hidden);
         };
         image.onerror = () => {
-            image.remove();
+            if (isYas) image.removeAttribute('href');
+            else image.remove();
             image = null;
             wanted = false;
             updateLink(false);
             sync(!button.hidden);
             button.textContent = 'Повторить загрузку подложки';
         };
-        landscape.after(image);
-        image.setAttribute('href', asset('assets/krasnodar-aerial.webp'));
+        image.setAttribute('href', asset('assets/' + venue + '-aerial.webp'));
     }
     function updateLink(realistic) {
         const url = new URL(location.href);
-        if (realistic) url.searchParams.set('background', 'realistic');
+        if (realistic || defaultBackground === 'realistic') url.searchParams.set('background', realistic ? 'realistic' : 'schematic');
         else url.searchParams.delete('background');
         history.replaceState(history.state, '', url);
     }
@@ -299,7 +316,7 @@ async function mount(control) {
     if (stickers) stickers.after(control);
     else (eventBody || native.closest('.map-group') || host).before(control);
     const shadow = host.attachShadow({mode:'open'});
-    const background = venue === 'krasnodar' ? mountKrasnodarBackground(control, shadow) : null;
+    const background = mountBackground(control, shadow, venue);
     let enabled = false, render, aliases, info, selected;
     let ticketView, gallery, sectors, setDescription;
     const readEvent = selector => document.querySelector('#schemeModal .modal__event-info--'+selector)?.textContent.trim();
@@ -429,7 +446,7 @@ async function mount(control) {
                 if (mobileOpen && mobileOpen.dataset.id === record.node.dataset.id) mobileOpen.click();
             }
         };
-        render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader);
+        render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader,background.requested);
         attachLegend?.(shadow.getElementById('price-legend'), css);
         mountEntranceToggle(native.closest('.map').querySelector('.text-under-map'), shadow.getElementById('kras-entrances'));
     }

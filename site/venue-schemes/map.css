@@ -304,7 +304,12 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 #kras-entrances text { fill:#ffff00; font:750 22px/1 Manrope,Arial,sans-serif; text-anchor:middle; dominant-baseline:central; }
 
 .kras-watermark { mix-blend-mode: multiply; }
-.kras-aerial { display:none; pointer-events:none; }
+.kras-aerial, .yas-aerial { display:none; pointer-events:none; }
+.yas-reference-map.realistic .yas-aerial { display:inline; }
+.yas-reference-map .yas-aerial-road { font:600 17px Manrope,Arial,sans-serif; fill:#fff; stroke:#41484a; stroke-width:3px; stroke-linejoin:round; paint-order:stroke; }
+.yas-reference-map.realistic .yas-schematic-roads,
+.yas-reference-map.realistic use[href="#dbs-geo"],
+.yas-reference-map.realistic .dbs-up > g:not(.sector-label-link, .yas-hotel-label, .yas-landmark) { display:none; }
 .krasnodar-svg.realistic .kras-aerial { display:inline; }
 .krasnodar-svg.realistic .kras-landscape { display:none; }
 .krasnodar-svg.realistic :is(.kras-map-labels, .kras-watermark) { clip-path:url(#kras-photo-bounds); }
