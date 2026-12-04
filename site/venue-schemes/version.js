@@ -498,7 +498,7 @@ async function mount(control) {
         };
         render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader,background.requested);
         attachLegend?.(shadow.getElementById('price-legend'), css);
-        mountEntranceToggle(native.closest('.map').querySelector('.text-under-map'), shadow.getElementById('kras-entrances'));
+        mountEntranceToggle(native.closest('.map').querySelector('.text-under-map'), shadow.querySelector('[data-entrances]'));
     }
     // Load the drawing only when this venue actually has a buyer who requests it.
     let ready;

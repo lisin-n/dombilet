@@ -131,17 +131,17 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
   }
   const watermarkPattern = $('kras-map-watermark');
   const watermarkContainers = [root.host.closest('.map'), document.getElementById('schemeModal')];
-  const entrances = $('kras-entrances');
+  const entrances = stage.querySelector('[data-entrances]');
   function syncMapScale(view) {
-    if (!watermarkPattern || !view.svg.clientWidth) return;
-    const scale = view.svg.getScreenCTM()?.a;
-    if (!(scale > 0)) return;
-    const size = watermarkPattern.width.baseVal.value * scale + 'px';
+    if (!view.svg.clientWidth) return;
     if (entrances) {
       const matrix = entrances.parentNode.getScreenCTM();
       const stadiumScale = matrix && Math.hypot(matrix.a, matrix.b);
       if (stadiumScale > 0) entrances.style.setProperty('--entrance-scale', Math.min(1.9, Math.max(1, .5 / stadiumScale)));
     }
+    const scale = view.svg.getScreenCTM()?.a;
+    if (!watermarkPattern || !(scale > 0)) return;
+    const size = watermarkPattern.width.baseVal.value * scale + 'px';
     for (const container of watermarkContainers) container?.style.setProperty('--venue-map-pattern-size', size);
   }
   function applyView(view, box) {
@@ -172,7 +172,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
         newHeight * zoom,
       ]);
     }
-    if (watermarkPattern) syncMapScale(currentView());
+    syncMapScale(currentView());
   }
   new ResizeObserver(() => resizeMap()).observe(stage);
   if (isYas) {

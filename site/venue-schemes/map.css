@@ -42,7 +42,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   font: 800 27px Manrope, Arial, sans-serif;
   paint-order: stroke;
   stroke: #31582e;
-  stroke-width: 2.5px;
+  stroke-width: 3.5px;
   stroke-linejoin: round;
 }
 .yas-map-zone .zone-shape {
@@ -55,6 +55,10 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .yas-zone-hit { fill: transparent; }
 
 .yas-straight-label {
+  paint-order: stroke;
+  stroke: #53606a;
+  stroke-width: 1.3px;
+  stroke-linejoin: round;
   fill: #fff;
   font: 800 4.5px Manrope, Arial, sans-serif;
 }
@@ -264,6 +268,8 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .map-svg [data-sector].is-unavailable { --sector-label: #adb3b1; }
 .map-svg [data-sector] text,
 .map-svg text.sector-name { fill: var(--sector-label) !important; }
+.yas-reference-map [data-sector="paddock"] text { stroke-width:3px; }
+.yas-reference-map .sector-label-link text { stroke-width:3.8px; }
 .yas-reference-map .sector-label-link:not(.is-unavailable) text {
   stroke: #53606a;
 }
@@ -300,8 +306,8 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   .price-legend { padding-top: 15px; }
 }
 
-.kras-entrance-size { transform:scale(var(--entrance-scale, 1)); }
-#kras-entrances text { fill:#ffff00; font:750 22px/1 Manrope,Arial,sans-serif; text-anchor:middle; dominant-baseline:central; }
+.venue-entrance-size { transform:scale(var(--entrance-scale, 1)); }
+[data-entrances] text { fill:#ffff00; font:750 22px/1 Manrope,Arial,sans-serif; text-anchor:middle; dominant-baseline:central; }
 
 .kras-watermark { mix-blend-mode: multiply; }
 .kras-aerial, .yas-aerial { display:none; pointer-events:none; }
