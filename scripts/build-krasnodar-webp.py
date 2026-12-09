@@ -13,8 +13,7 @@ def build(source, annex_source, assets):
     side = 1800 * scale
     core = 300 * scale
     bleed = scale
-    detail = assets / 'krasnodar-sparse-detail'
-    detail.mkdir(exist_ok=True, parents=True)
+    assets.mkdir(exist_ok=True, parents=True)
     (assets / 'full').mkdir(exist_ok=True)
     with Image.open(source) as source_image:
         if source_image.width != source_image.height:
@@ -28,7 +27,7 @@ def build(source, annex_source, assets):
     def tile(pos):
         x, y = pos
         region = padded[y*core:(y+1)*core+2*bleed, x*core:(x+1)*core+2*bleed]
-        Image.fromarray(region).save(detail / f'{x}-{y}.webp', quality=60, method=6)
+        Image.fromarray(region).save(assets / f'krasnodar-sparse-detail-{x}-{y}.webp', quality=60, method=6)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(tile, ((x, y) for y in range(6) for x in range(6))))
