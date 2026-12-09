@@ -135,7 +135,7 @@ function prepareDrawing(source, url) {
     svg.setAttribute('viewBox', svg.dataset.initialViewBox);
     for (const image of svg.querySelectorAll('image[href]')) {
         const href = new URL(image.getAttribute('href'), url).href;
-        if (image.closest('[data-detail-tiles]') || image.id === 'kras-facade-openings') {
+        if (image.closest('[data-detail-tiles]')) {
             image.dataset.src = href;
             image.removeAttribute('href');
         } else {
@@ -178,36 +178,6 @@ function loadVisibleTiles(svg) {
     svg.querySelectorAll('[data-detail-tiles] image').forEach(tile => observer.observe(tile));
 }
 
-function mountFacadeOptions(control, svg) {
-    const facade = svg.querySelector('#kras-facade-openings');
-    if (!facade) return;
-    const url = new URL(location.href);
-    const buttons = [];
-    function apply(open) {
-        facade.setAttribute('display', open ? 'inline' : 'none');
-        if (open && !facade.hasAttribute('href')) facade.setAttribute('href', facade.dataset.src);
-        buttons.forEach((button,index) => button.setAttribute('aria-pressed', String(Boolean(index) === open)));
-    }
-    control.setAttribute('role', 'group');
-    control.setAttribute('aria-label', 'Вариант фасада стадиона');
-    for (const [index, label] of ['Редкие деревья', 'С проёмами'].entries()) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = label;
-        button.onclick = () => {
-            const next = new URL(location.href);
-            if (index) next.searchParams.set('facade','openings');
-            else next.searchParams.delete('facade');
-            history.replaceState(history.state,'',next);
-            apply(Boolean(index));
-        };
-        buttons.push(button);
-        control.append(button);
-    }
-    apply(url.searchParams.get('facade') === 'openings');
-    control.hidden = false;
-}
-
 function fitMobileScheme(modal) {
     const viewport = window.visualViewport;
     if (!modal || !viewport) return;
@@ -245,10 +215,6 @@ async function mount(control) {
     host.className = 'venue-scheme-map';
 
     native.before(host);
-    const eventBody = native.closest('.events__body-wrapper');
-    const stickers = eventBody?.parentElement.querySelector(':scope > .events__stickers');
-    if (stickers) stickers.after(control);
-    else (eventBody || native.closest('.map-group') || host).before(control);
     const shadow = host.attachShadow({mode:'open'});
     let render, aliases, info, selected;
     let ticketView, gallery, sectors, setDescription;
@@ -362,7 +328,6 @@ async function mount(control) {
         };
         render = mountMap(shadow,config,venue==='yas',showInfo,nativeHeader);
         loadVisibleTiles(svg);
-        mountFacadeOptions(control,svg);
         attachLegend?.(shadow.getElementById('price-legend'), css);
         mountEntranceToggle(native.closest('.map').querySelector('.text-under-map'), shadow.querySelector('[data-entrances]'));
     }
