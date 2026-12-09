@@ -1,5 +1,5 @@
 // Ticket offers and checkout stay in the native market component.
-export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticOnOpen = false) {
+export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   const $ = id => root.getElementById(id);
   const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number = new Intl.NumberFormat('ru-RU');
@@ -175,9 +175,6 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
     syncMapScale(currentView());
   }
   new ResizeObserver(() => resizeMap()).observe(stage);
-  if (isYas) {
-    for (const view of views.values()) view.svg.addEventListener('venue-background-change', () => phoneLayout.matches ? fitLayout() : resizeMap(true));
-  }
   function animateView(view, target) {
     cancelAnimationFrame(animation);
     target=constrain(view,target); const start=[...view.current],t0=performance.now();
@@ -335,7 +332,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader, realisticO
       const [x, y, width, height] = view.bounds;
       // Leave the full surroundings reachable with the minus button.
       const mobileCircuit = isYas && phoneLayout.matches && view.svg.classList.contains('realistic');
-      const scale = mobileCircuit ? 0.82 : isYas && realisticOnOpen && !phoneLayout.matches ? 0.9 : initialScale;
+      const scale = mobileCircuit ? 0.82 : isYas && !phoneLayout.matches ? 0.9 : initialScale;
       applyView(view, [x + width * (1 - scale) / 2, y + height * (1 - scale) / 2,
         width * scale, height * scale]);
     });
