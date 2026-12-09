@@ -39,12 +39,12 @@ try {
             }
         }
     }
+    mkdirSync(target, { recursive: true });
     for (const { folder, preview, count } of layers) {
-        mkdirSync(join(target, folder), { recursive: true });
         for (let row = 0; row < count; row++) {
             for (let col = 0; col < count; col++) {
-                const tile = join(folder, col + '-' + row + '.webp');
-                copyFileSync(join(workspace, tile), join(target, tile));
+                const tile = col + '-' + row + '.webp';
+                copyFileSync(join(workspace, folder, tile), join(target, folder + '-' + tile));
             }
         }
         copyFileSync(join(workspace, preview + '.webp'), join(target, preview + '.webp'));
