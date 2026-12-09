@@ -9,11 +9,11 @@
   <g class="kras-aerial kras-promenade" transform="translate(-415 -535) scale(2.5)" fill="none" pointer-events="none" aria-hidden="true">
     <!-- A tint on the aerial paving leaves the rectangular joints visible at every zoom. -->
     <g stroke="#d4dce4" style="mix-blend-mode:multiply">
-      <path d="M360 529.05 A173.05 153.05 0 0 0 464.14 253.77 M360 529.05 A173.05 153.05 0 0 1 255.86 253.77" stroke-width="11.6" stroke-dasharray="1.15 7.9" stroke-dashoffset="4.52"/>
-      <path d="M360 534.6 A178.6 158.6 0 0 0 467.48 249.34 M360 534.6 A178.6 158.6 0 0 1 252.52 249.34" stroke-width="1.15"/>
+      <path d="M360 529.05 A173.05 153.05 0 0 0 482.272 267.692 M360 529.05 A173.05 153.05 0 0 1 237.728 267.692" stroke-width="11.6" stroke-dasharray="1.15 7.9" stroke-dashoffset="4.52"/>
+      <path d="M360 534.6 A178.6 158.6 0 0 0 485.371 263.044 M360 534.6 A178.6 158.6 0 0 1 234.629 263.043" stroke-width="1.15"/>
     </g>
-    <path d="M360 519.65 A163.65 143.65 0 0 0 458.49 261.28 M360 519.65 A163.65 143.65 0 0 1 261.51 261.28" stroke="#181e26" stroke-width="7.5" style="mix-blend-mode:plus-lighter"/>
-  </g><image x="93" y="4" width="782" height="214" preserveAspectRatio="none" href="assets/krasnodar-annex.webp"/><defs>
+    <path d="M360 519.65 A163.65 143.65 0 0 0 477.018 275.572 M360 519.65 A163.65 143.65 0 0 1 242.982 275.572" stroke="#181e26" stroke-width="7.5" style="mix-blend-mode:plus-lighter"/>
+  </g><defs>
     <clipPath id="kras-photo-bounds"><rect x="-415" y="-535" width="1800" height="1800"/></clipPath>
     <pattern id="kras-map-watermark" patternUnits="userSpaceOnUse" width="1100" height="475.16">
       <image href="assets/watermark.webp" width="1100" height="475.16"/>

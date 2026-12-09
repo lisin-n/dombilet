@@ -20,6 +20,9 @@ def build(source, annex_source, assets):
         if source_image.width != source_image.height:
             raise ValueError('Expected a square map master')
         raster = source_image.convert('RGB').resize((side, side), Image.Resampling.LANCZOS)
+    with Image.open(annex_source) as src:
+        annex = src.convert('RGBA').resize((782*scale, 214*scale), Image.Resampling.LANCZOS)
+    raster.paste(annex, ((93+415)*scale, (4+535)*scale), annex.getchannel('A'))
     padded = np.pad(np.asarray(raster), ((bleed, bleed), (bleed, bleed), (0, 0)), mode='edge')
 
     def tile(pos):
@@ -31,11 +34,6 @@ def build(source, annex_source, assets):
         list(pool.map(tile, ((x, y) for y in range(6) for x in range(6))))
     raster.resize((640, 640), Image.Resampling.LANCZOS).save(
         assets / 'krasnodar-sparse-aerial.webp', quality=56, method=6)
-    with Image.open(annex_source) as src:
-        annex = src.convert('RGBA').resize((782*scale, 214*scale), Image.Resampling.LANCZOS)
-    annex_file = assets / 'krasnodar-annex.webp'
-    annex.save(annex_file, quality=68, method=6)
-    raster.paste(annex, ((93+415)*scale, (4+535)*scale), annex.getchannel('A'))
     raster.save(assets / 'full' / 'krasnodar-sparse.webp', quality=60, method=6)
 
 if __name__ == '__main__':
