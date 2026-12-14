@@ -1,19 +1,100 @@
 :root, :host { --venue-ticket-heading-size: 20px; }
 
+.venue-placement-type {
+  display:block;
+  width:fit-content;
+  box-sizing:border-box;
+  max-width:100%;
+  margin-top:8px;
+  padding:4px 10px;
+  border-radius:8px;
+  background:#f0f3f1;
+  color:#48534e;
+  font:600 13px/18px Manrope,Arial,sans-serif;
+}
+
+/* Shared by the map dialog and the ticket popups outside its shadow root. */
+:is(.sector-details .close-button, #buy-ticket-popup-group.venue-group-purchase .fancybox-close-small, .venue-seat-confirm button[data-close-confirm]) {
+  position:absolute; top:12px; right:12px; z-index:2;
+  display:grid; place-items:center; box-sizing:border-box;
+  width:34px; height:34px; min-height:0; margin:0; padding:0; opacity:1;
+  border:1px solid #e9ebe7; border-radius:50%; background:#fff; color:#828d86;
+  font:400 23px/1 Manrope,Arial,sans-serif; cursor:pointer;
+}
+:is(.sector-details .close-button, #buy-ticket-popup-group.venue-group-purchase .fancybox-close-small, .venue-seat-confirm button[data-close-confirm]):hover {
+  color:#333; background:#f6f7f4;
+}
+#buy-ticket-popup-group.venue-group-purchase .fancybox-close-small svg,
+#buy-ticket-popup-group.venue-group-purchase .fancybox-close-small::after { display:none; }
+#buy-ticket-popup-group.venue-group-purchase .fancybox-close-small::before { content:"×"; }
+@media (max-width:768px) {
+  :is(.sector-details .close-button, #buy-ticket-popup-group.venue-group-purchase .fancybox-close-small, .venue-seat-confirm button[data-close-confirm]) {
+    top:15px; right:8px; width:40px; height:40px; font-size:22px;
+  }
+}
+@media (max-width:768px) and (prefers-reduced-motion:no-preference) {
+  .sector-details[open], .venue-seat-confirm[open], .fancybox-slide > .venue-group-purchase {
+    animation:venue-sheet-in .2s ease-out;
+  }
+}
+@keyframes venue-sheet-in { from { transform:translateY(100%); } to { transform:translateY(0); } }
+
+@property --venue-scroll-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.venue-auto-scrollbar {
+  --venue-scroll-opacity:0;
+  --thumb-color:rgb(161 170 165 / calc(.65 * var(--venue-scroll-opacity)));
+  --track-color:rgb(161 170 165 / calc(.18 * var(--venue-scroll-opacity)));
+  transition:--venue-scroll-opacity 320ms ease-out;
+}
+.venue-auto-scrollbar.is-scrolling {
+  --venue-scroll-opacity:1;
+  transition-duration:140ms;
+}
+@media (prefers-reduced-motion:reduce) {
+  .venue-auto-scrollbar { transition:none; }
+}
+
 .venue-description { position:relative; }
 .venue-description[hidden] { display:none; }
 .venue-description > p {
   max-height:clamp(100px, 24vh, 194px); max-height:clamp(100px, 24dvh, 194px);
-  overflow-y:auto; scrollbar-width:thin; scrollbar-color:#a1aaa5 transparent;
+  overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--thumb-color) var(--track-color);
 }
-.venue-description:is(.has-text-above,.has-text-below) > p { overscroll-behavior-y:contain; padding-right:8px; }
+@supports selector(::-webkit-scrollbar) {
+  /* Fade the scrollbar strip itself. Chromium can cache the native thumb during color transitions. */
+  .venue-auto-scrollbar {
+    --thumb-color:rgb(161 170 165 / 65%);
+    --track-color:rgb(161 170 165 / 18%);
+    --scrollbar-mask:linear-gradient(to var(--scrollbar-edge, right),
+      black calc(100% - 4px), rgb(0 0 0 / var(--venue-scroll-opacity)) calc(100% - 4px));
+  }
+  .venue-description { --scrollbar-space:4px; }
+  .venue-description:is(.has-text-above,.has-text-below) > p {
+    -webkit-mask-image:var(--scrollbar-mask);
+    mask-image:var(--scrollbar-mask);
+  }
+  .venue-description > p { scrollbar-width:auto; scrollbar-color:auto; }
+  .venue-description > p::-webkit-scrollbar { width:var(--scrollbar-space); background:transparent; }
+  .venue-description > p::-webkit-scrollbar-track { background:var(--track-color); border-radius:4px; }
+  .venue-description > p::-webkit-scrollbar-thumb { background:var(--thumb-color); border-radius:4px; }
+}
+.venue-description:is(.has-text-above,.has-text-below) > p { overscroll-behavior-y:contain; padding-right:calc(8px - var(--scrollbar-space, 0px)); }
 .venue-description > p:focus-visible { outline:2px solid #bd610a; outline-offset:2px; }
 .venue-description::before, .venue-description::after {
-  content:""; position:absolute; z-index:1; right:8px; left:0; height:18px;
+  content:""; position:absolute; z-index:1; inset-inline:0; height:20px;
   pointer-events:none; opacity:0;
+  --shadow-mask:linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-image:var(--shadow-mask);
+  mask-image:var(--shadow-mask);
+  background:radial-gradient(ellipse 75% 100% at center var(--shadow-edge),
+    rgb(45 56 50 / 20%), rgb(45 56 50 / 13%) 38%, rgb(45 56 50 / 4%) 72%, transparent);
 }
-.venue-description::before { top:0; background:linear-gradient(to bottom, rgb(45 56 50 / 20%), transparent); }
-.venue-description::after { bottom:0; background:linear-gradient(to top, rgb(45 56 50 / 20%), transparent); }
+.venue-description::before { top:0; --shadow-edge:top; }
+.venue-description::after { bottom:0; --shadow-edge:bottom; }
 .venue-description.has-text-above::before, .venue-description.has-text-below::after { opacity:1; }
 @media (max-width:768px) {
   .venue-description::before, .venue-description::after {

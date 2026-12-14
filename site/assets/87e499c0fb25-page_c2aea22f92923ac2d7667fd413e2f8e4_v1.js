@@ -23157,6 +23157,7 @@ $(function() {
                                 "data-seat": f_items[i]["s"],
                                 "data-row": f_items[i]["r"],
                                 "data-ot": ot,
+                                "data-limited-view": f_items[i].limited_view === true ? "true" : null,
                                 "data-st": st,
                                 "data-sector": formatName(f_items[i]["sn"]),
                                 "data-source": f_items[i]["source"] || "",
@@ -23183,6 +23184,7 @@ $(function() {
                                     "data-seat": f_items[i]["s"],
                                     "data-row": f_items[i]["r"],
                                     "data-ot": ot,
+                                    "data-limited-view": f_items[i].limited_view === true ? "true" : null,
                                     "data-sector": formatName(f_items[i]["sn"]),
                                     "data-source": f_items[i]["source"] || "",
                                     "data-date": f_items[i]["date"],
@@ -23203,11 +23205,15 @@ $(function() {
                 load_sector_orange()
             }else {
                 setTimeout(() => {
-                    const position = $(".sector_popup.active").offset();
+                    const popup = $(".sector_popup.active");
+                    const position = popup.offset();
                     if (!position) return;
+                    const header = document.querySelector(".js-header-wrapper");
+                    const inset = popup.hasClass("venue-seat-purchase") && header && getComputedStyle(header).position === "fixed"
+                        ? header.offsetHeight : 0;
                     $("html, body").animate(
                         {
-                            scrollTop: position.top,
+                            scrollTop: position.top - inset,
                             easing: "linear",
                         },
                         500
@@ -23323,6 +23329,7 @@ $(function() {
                 var linkedHoverData = getLinkedTicketHoverData($(this));
                 applyLinkedTicketHover(linkedHoverData, $(this));
                 $tooltip.toggleClass('linked-tickets', linkedHoverData.isLinked);
+                $tooltip.toggleClass('has-limited-view', this.dataset.limitedView === 'true');
                 $tooltip.addClass('active');
                 $tooltip.removeClass('has-vip-text');
                 let source = $(this).attr('data-source') || '';

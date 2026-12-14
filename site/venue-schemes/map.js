@@ -1,3 +1,5 @@
+import {watchPriceScroll} from './price-scroll.js';
+
 // Ticket offers and checkout stay in the native market component.
 export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   const $ = id => root.getElementById(id);
@@ -35,18 +37,11 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     return !selectedPrices.size || (available(sector.id) && selectedPrices.has(priceFilterKey(sector)));
   }
   const legend = $('price-legend');
-  function updateLegendEdges() {
-    const remaining = legend.scrollWidth - legend.clientWidth - legend.scrollLeft;
-    legend.classList.toggle('can-scroll-left', legend.scrollLeft > 1);
-    legend.classList.toggle('can-scroll-right', remaining > 1);
-  }
+  const updateLegendEdges = watchPriceScroll(legend);
   legend.addEventListener('click', event => {
     const chip = event.target.closest('[data-price-filter]');
     if (chip) togglePriceFilter(chip.dataset.priceFilter);
   });
-  legend.addEventListener('scroll', updateLegendEdges, {passive: true});
-  new ResizeObserver(updateLegendEdges).observe(legend);
-  document.fonts.ready.then(updateLegendEdges);
 
   function renderLegend() {
     const bands = new Map();

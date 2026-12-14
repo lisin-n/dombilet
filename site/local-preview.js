@@ -1,9 +1,24 @@
 /* Local adapter for the original page: saved read responses, no production writes. */
 (() => {
   const $ = window.jQuery;
+  const offerVersion = new URL(document.currentScript.src).search;
   const source = document.querySelector('link[rel=canonical]').href;
   const nativeFetch = window.fetch.bind(window);
   const products = new Map();
+
+  // In production the basket expands the clicked ticket to the entire linked group.
+  const groupsByTicket = new Map();
+  function indexGroups(tickets) {
+    const groups = new Map();
+    for (const ticket of tickets) {
+      const id = ticket.linked_tickets_id;
+      if (!id) continue;
+      if (!groups.has(id)) groups.set(id, []);
+      const group = groups.get(id);
+      group.push(ticket);
+      groupsByTicket.set(String(ticket.eid), group);
+    }
+  }
 
   function basket() {
     const items = [...products.values()];
@@ -17,6 +32,27 @@
     const props = Object.fromEntries(product.PROPS.map(p => [p.CODE, p]));
     const type = props.TYPE.VALUE;
     const id = type === 'local' ? props.ID_TICKET.VALUE : product.NAME;
+    const group = type === 'local' && groupsByTicket.get(String(id));
+    if (group) {
+      for (const seat of group) {
+        const seatKey = 'local:' + seat.eid;
+        if (!Number(product.QUANTITY)) {
+          products.delete(seatKey);
+          continue;
+        }
+        products.set(seatKey, {
+          ...product, NAME: seat.location, PRICE: seat.p, QUANTITY: 1,
+          PROPS: {
+            ...props,
+            ID_TICKET: {...props.ID_TICKET, VALUE: seat.eid},
+            SECTOR: {...props.SECTOR, VALUE: seat.sn},
+            ROW: {...props.ROW, VALUE: seat.r},
+            PLACE: {...props.PLACE, VALUE: seat.s}
+          }
+        });
+      }
+      return basket();
+    }
     const key = type + ':' + id;
     const quantity = Number(product.QUANTITY) + (type === 'local' ? 0 : (products.get(key)?.QUANTITY || 0));
     if (quantity > 0) products.set(key, { ...product, PROPS: props, QUANTITY: quantity });
@@ -28,7 +64,12 @@
     const path = new URL(input instanceof Request ? input.url : input, location.href).pathname;
     if (path === '/api/controllers/basket/clear/' || path === '/api/controllers/basket/getAllProductsForBasket/') {
       if (path.endsWith('/clear/')) products.clear();
-      return Promise.resolve(new Response(JSON.stringify(basket()), { headers: { 'Content-Type': 'application/json' } }));
+      const response = basket();
+      // The cart summary reads products grouped by event, unlike the add/remove response.
+      if (path.endsWith('/getAllProductsForBasket/')) {
+        response.data.PRODUCTS = [{PRODUCTS: response.data.PRODUCTS}];
+      }
+      return Promise.resolve(new Response(JSON.stringify(response), { headers: { 'Content-Type': 'application/json' } }));
     }
     if (path.startsWith('/api/') || path.startsWith('/ajax/')) {
       notice();
@@ -69,11 +110,24 @@
       '/ajax/sector.php': 'sector-' + Number(data.sector) + '.json',
       '/ajax/ticket-list-sector.php': 'list-' + Number(data.sector) + '.html'
     }[path];
-    if (file) return read({ ...opts, url: new URL('offers/' + file, location.href).href,
+    if (file) return read({ ...opts, url: new URL('offers/' + file + offerVersion, location.href).href,
       type: 'GET', method: 'GET', data: undefined, dataType: 'text',
       dataFilter(text) {
+        if (path === '/ajax/ticket-list-sector.php') {
+          const list = document.createElement('template');
+          list.innerHTML = text;
+          const tickets = [];
+          for (const item of list.content.querySelectorAll('.ticket-row_list-item[json]')) {
+            const ticket = JSON.parse(item.getAttribute('json').replace(/'/g, '"'));
+            item.classList.toggle('selected', products.has('local:' + ticket.eid));
+            tickets.push(ticket);
+          }
+          indexGroups(tickets);
+          return list.innerHTML;
+        }
         if (path !== '/ajax/sector.php') return text;
         const sector = JSON.parse(text);
+        indexGroups(sector[1].tickets);
         for (const seat of sector[1].tickets) seat.selected = products.has('local:' + seat.eid);
         return JSON.stringify(sector);
       }

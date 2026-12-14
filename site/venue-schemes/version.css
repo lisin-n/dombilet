@@ -1,5 +1,5 @@
 @import url('./sector-gallery.css');
-@import url('./sector-description.css');
+@import url('./sector-description.css?v=11');
 :root { --venue-watermark:url("./assets/watermark.webp"); }
 .venue-scheme-original {position:absolute!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:100%}
 .venue-scheme-header-hidden,.venue-scheme-map[hidden],.venue-map-version[hidden] {display:none!important}
@@ -23,21 +23,105 @@
   .scheme .venue-scheme-map { --venue-map-controls-display: none; }
 }
 
-.venue-seat-legend {display:none}
+.venue-seat-legend, .venue-seat-back {display:none}
 .venue-seat-purchase .venue-seat-legend {
-  display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:0 16px 8px; font-size:13px;
+  display:flex; flex:none; align-self:stretch; align-items:center; gap:14px; margin:0 24px 8px; font-size:13px;
 }
-.venue-seat-legend :is(span,button) {display:inline-flex; align-items:center; gap:5px}
+.venue-seat-prices {display:flex; flex:none; gap:4px}
+.venue-seat-legend, .venue-seat-prices {
+  --edge-mask: linear-gradient(to right, var(--left-edge, black), black 24px, black calc(100% - 24px), var(--right-edge, black));
+}
+.venue-seat-legend :is(span,button) {display:inline-flex; flex:none; align-items:center; gap:5px; white-space:nowrap}
+@media (min-width:769px) {
+  .venue-seat-purchase .venue-seat-legend {
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    scrollbar-color:var(--thumb-color) var(--track-color);
+    -webkit-mask-image:var(--edge-mask);
+    mask-image:var(--edge-mask);
+  }
+  .venue-seat-legend > :first-child { margin-inline-start:auto; }
+  .venue-seat-legend > :last-child { margin-inline-end:auto; }
+  .venue-seat-legend:is(.can-scroll-left,.can-scroll-right) { padding-bottom:8px; }
+  @supports selector(::-webkit-scrollbar) {
+    .venue-seat-purchase .venue-seat-legend { scrollbar-width:auto; scrollbar-color:auto; }
+    .venue-seat-purchase .venue-seat-legend:is(.can-scroll-left,.can-scroll-right) {
+      --scrollbar-edge:bottom;
+      -webkit-mask-image:var(--edge-mask),var(--scrollbar-mask);
+      -webkit-mask-composite:source-in;
+      mask-image:var(--edge-mask),var(--scrollbar-mask);
+      mask-composite:intersect;
+    }
+    .venue-seat-legend::-webkit-scrollbar { height:4px; background:transparent; }
+    .venue-seat-legend::-webkit-scrollbar-track { background:var(--track-color); border-radius:4px; }
+    .venue-seat-legend::-webkit-scrollbar-thumb { background:var(--thumb-color); border-radius:4px; }
+  }
+  .venue-seat-legend.can-scroll-left { --left-edge: transparent; }
+  .venue-seat-legend.can-scroll-right { --right-edge: transparent; }
+  .venue-seat-prices {
+    margin-left:4px;
+    padding-left:18px;
+    border-left:1px solid #e0e0e0;
+  }
+}
 .venue-seat-legend button {
   appearance:none; padding:4px 7px; min-height:30px; border:1px solid #d5dad7; border-radius:6px;
   background:#fff; color:inherit; font:inherit; cursor:pointer;
 }
 .venue-seat-legend button[aria-pressed="true"] {border-color:#54615b;background:#eef2ef;box-shadow:inset 0 0 0 1px #54615b}
-.venue-seat-legend button:focus-visible {outline:2px solid #1263af;outline-offset:2px}
+.venue-seat-legend button:focus-visible {outline:2px solid #1263af;outline-offset:-2px}
 .venue-seat-legend i {width:12px; height:12px; border:1px solid #adb6b1; border-radius:3px}
 .venue-seat-legend i.venue-selected-key {
   display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-color:#009540;
 }
+.venue-limited-view::before {
+  content:"";
+  flex:none; width:16px; height:16px;
+  background:#54615b;
+  -webkit-mask:url('./assets/limited-view.svg') center / contain no-repeat;
+  mask:url('./assets/limited-view.svg') center / contain no-repeat;
+}
+.window-map__sector :is(.venue-seat-view-notice, .venue-seat-group-notice) { display:none; }
+.window-map-m.has-limited-view { width:212px; max-width:calc(100vw - 16px); }
+.window-map-m.linked-tickets .venue-seat-group-notice,
+.window-map-m.has-limited-view .venue-seat-view-notice {
+  display:block; text-align:center;
+  margin-top:5px; padding-top:6px; border-top:1px solid #e3e7e5;
+  color:#54615b; font:600 12px/18px Manrope,Arial,sans-serif;
+}
+.venue-seat-confirm {
+  position:fixed; inset:auto 0 0; margin:0; box-sizing:border-box;
+  width:100%; max-width:none; max-height:calc(100dvh - max(24px,env(safe-area-inset-top)));
+  padding:26px 14px max(14px,env(safe-area-inset-bottom)); border:0; border-radius:20px 20px 0 0; background:white;
+  color:#252a2b; font:500 15px/1.45 Manrope,Arial,sans-serif; text-align:left;
+  overflow:auto; overscroll-behavior:contain; box-shadow:0 12px 40px #18262024;
+}
+.venue-seat-confirm::before {
+  content:""; position:absolute; top:7px; left:50%; transform:translateX(-50%);
+  width:36px; height:4px; background:#d7dcd9; border-radius:4px;
+}
+.venue-seat-confirm::backdrop { background:rgb(24 31 30 / 48%); backdrop-filter:blur(3px); }
+.venue-seat-confirm h2 {
+  margin:0; padding-right:40px; overflow-wrap:anywhere; color:inherit; font:700 20px/1.3 Manrope,Arial,sans-serif; outline:none;
+}
+#venue-confirm-details {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin-top:8px;
+}
+#venue-confirm-details strong { white-space:nowrap; }
+#venue-confirm-warning {
+  margin:16px 0; padding:12px 14px; border-radius:12px; background:#fff3e5;
+  color:#874309; font-size:14px; line-height:1.45;
+}
+.venue-seat-confirm button {
+  display:block; width:100%; min-height:46px; border:0; border-radius:12px;
+  background:#f4f5f4; color:#303938; font:700 15px/1.25 Manrope,Arial,sans-serif;
+  cursor:pointer;
+}
+.venue-seat-confirm button[data-confirm] { margin-bottom:8px; background:#f58b24; color:white; }
+.venue-seat-confirm button:active { filter:brightness(.94); }
+.venue-seat-confirm button:focus-visible { outline:2px solid #874309; outline-offset:2px; }
+
 .venue-seat-legend .venue-selected-key::after {
   content:""; box-sizing:border-box; width:5px; height:9px;
   border:solid white; border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg);
@@ -49,6 +133,9 @@
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected) text {
   fill:#fff!important; stroke:none;
 }
+.venue-seat-purchase .venue-seat-eye { display:none; pointer-events:none; }
+.venue-seat-purchase g.active[data-limited-view="true"]:not(.selected) > .venue-seat-eye { display:inline; }
+.venue-seat-purchase g.active[data-limited-view="true"]:has(> .venue-seat-eye) > text { display:none; }
 .map .sector_popup.venue-seat-purchase #spartak g.active.venue-seat-muted:not(.selected):not(:hover) {
   opacity:.32;
 }
@@ -202,6 +289,127 @@
     flex: 1;
     min-height: 0;
   }
+  #schemeModal:has(.venue-seat-purchase.active) .sector_popup__close {
+    display: none;
+  }
+  #schemeModal:has(.venue-seat-purchase.active) :is(.modal__event-info, .venue-scheme-map) {
+    display: block;
+  }
+  #schemeModal:has(.venue-seat-purchase.active) .text-under-map { display:flex; }
+  #schemeModal .map:has(.venue-seat-purchase.active) {
+    position: relative;
+    isolation: isolate;
+  }
+  #schemeModal:has(.venue-seat-purchase.active) :is(.modal-body, .map-wrapper) {
+    overflow: visible !important;
+  }
+  #schemeModal .venue-seat-purchase.active {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 1002;
+    height: 100%;
+    transition: none;
+    min-height: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
+    background: #fff var(--venue-watermark) center / var(--venue-watermark-size,100%) auto repeat !important;
+    box-shadow: 0 -4px 14px rgb(24 38 32 / 13%);
+  }
+  #schemeModal .venue-seat-purchase .sector_popup__header {
+    flex: none;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #schemeModal .venue-seat-purchase .mapa {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  #schemeModal .venue-seat-purchase .sector_popup__header--row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 10px;
+    padding: 0 16px 14px;
+  }
+  #schemeModal .venue-seat-purchase.active .venue-seat-back {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 6px 0 0;
+    cursor: inherit;
+    color: var(--base-color, #ff8000);
+    font: 500 16px/22px Inter, sans-serif;
+    letter-spacing: -.32px;
+  }
+  #schemeModal .venue-seat-back::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48px;
+    height: 3px;
+    border-radius: 3px;
+    background: #d9d9d9;
+  }
+  #schemeModal .venue-seat-back::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin-bottom: 4px;
+    border: solid currentColor;
+    border-width: 0 0 1.5px 1.5px;
+    transform: rotate(-45deg);
+  }
+  #schemeModal .venue-seat-purchase .sector_popup__name--wrap {
+    grid-area: 2 / 1;
+    justify-content: flex-start;
+    gap: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  #schemeModal .venue-seat-purchase .sector_popup__count--wrap {
+    grid-area: 2 / 2;
+    align-self: start;
+    line-height: 26px;
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  #schemeModal .venue-seat-purchase .venue-seat-legend {
+    margin: 0 16px 8px;
+    flex-wrap: wrap;
+    gap: 8px clamp(8px, 3vw, 14px);
+    font-size: clamp(12px, 3.6vw, 13px);
+    line-height: 18px;
+  }
+  #schemeModal .venue-seat-prices {
+    --edge-mask: linear-gradient(to right,
+      var(--left-edge, black) 10px, black 48px,
+      black calc(100% - 48px), var(--right-edge, black) calc(100% - 10px));
+    flex-basis: calc(100% + 32px);
+    margin-inline: -16px;
+    padding-inline: 16px;
+    box-sizing: border-box;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: var(--edge-mask);
+    mask-image: var(--edge-mask);
+  }
+  #schemeModal .venue-seat-prices::-webkit-scrollbar { display: none; }
+  #schemeModal .venue-seat-prices.can-scroll-left { --left-edge: transparent; }
+  #schemeModal .venue-seat-prices.can-scroll-right { --right-edge: transparent; }
   #schemeModal:has(.venue-scheme-map:not([hidden])) .map__condition-tickets.active {
     margin: 0;
     overflow-y: auto;
@@ -216,7 +424,7 @@
   }
   #schemeModal:has(.venue-scheme-map:not([hidden])) .text-under-map {
     flex: none;
-    margin: 0;
+    margin: 0 0 var(--venue-cart-height, 0px);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: 0;
   }
@@ -248,6 +456,7 @@
 .venue-group-details .venue-description { margin-top:9px; }
 .venue-group-details p { margin:0; color:#48534e; font-size:15px; line-height:1.45; text-align:left; white-space:pre-line; overflow-wrap:anywhere; }
 .venue-group-details .venue-group-eyebrow:not([hidden]) { margin-bottom:4px; }
+.venue-group-details .venue-placement-type[hidden],
 .venue-group-details .venue-group-eyebrow[hidden],
 .venue-group-details p:empty, .venue-group-purchase .popup-group__name-sectors,
 .venue-group-purchase .popup-group__help { display:none; }
@@ -275,9 +484,9 @@
 }
 .venue-group-purchase .popup-group__seats-control svg { width:16px; height:16px; }
 .venue-group-purchase .popup-group__seats-control svg path { fill:currentColor; }
-.venue-group-purchase .popup-group__seats-calc .popup-group__seats-control.disabled { color:#b5bdb8; cursor:default; }
+.venue-group-purchase .popup-group__seats-calc .popup-group__seats-control:is(.disabled,:disabled) { color:#b5bdb8; cursor:default; }
 @media (hover:hover) {
-  .venue-group-purchase .popup-group__seats-calc .popup-group__seats-control:not(.disabled):hover { background:#e9edea; }
+  .venue-group-purchase .popup-group__seats-calc .popup-group__seats-control:not(.disabled,:disabled):hover { background:#e9edea; }
 }
 .venue-group-purchase .popup-group__seats-calc .popup-group__counter {
   display:grid; place-items:center; width:auto; height:auto; margin:0; padding:0 4px; text-align:center;
@@ -289,10 +498,6 @@
   color:#fff; font-size:15px; font-weight:650; line-height:1.3;
 }
 #buy-ticket-popup-group.venue-group-purchase .popup-group__confirm:hover { background:#e97400; }
-#buy-ticket-popup-group.venue-group-purchase .fancybox-close-small {
-  top:12px; right:12px; margin:0; width:32px; height:32px; padding:6px;
-  border-radius:50%; background-color:#f4f5f4; color:#53605a;
-}
 @media (max-width:768px) {
   .fancybox-slide:has(> .venue-group-purchase) { display:flex; align-items:flex-end; padding:0; }
   .fancybox-slide:has(> .venue-group-purchase)::before { display:none; }
@@ -315,9 +520,101 @@
   .venue-group-details .venue-description { margin-top:6px; }
   .venue-group-details p { font-size:14px; }
   #buy-ticket-popup-group.venue-group-purchase :is(.popup-group__price,.popup-group__count-free) { padding-top:16px; }
-  .venue-group-purchase::before { content:""; position:absolute; top:7px; left:50%; transform:translateX(-50%); width:36px; height:4px; background:#d7dcd9; border-radius:4px; }
+  #buy-ticket-popup-group.venue-group-purchase::before { content:""; display:block; position:absolute; top:7px; left:50%; transform:translateX(-50%); width:36px; height:4px; background:#d7dcd9; border-radius:4px; }
 }
 
 .venue-group-purchase .venue-group-placement:not([hidden]) {
   display:block; grid-area:note; margin:0 0 16px; color:#59665f; font-size:13px; line-height:1.45; text-align:left;
+}
+
+#buy-ticket-popup-group:has(.venue-offers) :is(.popup-group__price,.popup-group__count-free,.popup-group__calc-container,.venue-group-quantity-label) {
+  display:none;
+}
+.venue-offers {
+  grid-area:price / price / counter / stock;
+  min-width:0; margin-bottom:14px; color:#252a2b; text-align:left;
+}
+.venue-offers h3 { margin:0 0 10px; font-size:15px; line-height:1.4; font-weight:600; }
+.venue-group-purchase .venue-group-details:has(.venue-offer-toggle) { margin-bottom:0; }
+.venue-group-purchase .venue-offer-toggle {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; min-height:48px; padding:12px 5px 12px 0;
+  border:0; border-top:1px solid #e3e6e5; background:transparent;
+  color:#252a2b; font:600 15px/1.4 Manrope,Arial,sans-serif; text-align:left;
+  cursor:pointer;
+}
+.venue-group-purchase .venue-offer-toggle::after {
+  content:""; flex:none; width:8px; height:8px;
+  border:solid #f58220; border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+.venue-group-purchase .venue-offer-toggle[aria-expanded=true]::after {
+  transform:translateY(2px) rotate(225deg);
+}
+.venue-group-purchase .venue-offer-toggle:focus-visible { outline:2px solid #e97400; outline-offset:-2px; }
+.venue-group-details .venue-offer-toggle { margin-top:14px; }
+.venue-offer-panel {
+  display:grid; grid-template-rows:0fr; overflow:visible clip; opacity:0;
+}
+.venue-offer-panel > div { min-height:0; }
+.venue-offer-panel > .venue-description { margin:0; }
+.venue-offer-toggle[aria-expanded=true] + .venue-offer-panel {
+  grid-template-rows:1fr; opacity:1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .venue-offer-panel {
+    transition:grid-template-rows .26s ease-in-out, opacity .2s ease-in-out;
+  }
+  .venue-group-purchase .venue-offer-toggle::after { transition:transform .26s ease-in-out; }
+}
+.venue-group-purchase #venue-offer-description > p {
+  box-sizing:border-box; max-height:clamp(164px,calc(33dvh + 14px),270px);
+  padding-bottom:14px;
+}
+.venue-offers:has(.venue-offer-toggle) { margin-top:0; }
+.venue-offer {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  border-top:1px solid #e3e6e5; padding:12px 0;
+  font-size:13px; line-height:1.45; color:#64706a; font-variant-numeric:tabular-nums;
+}
+#venue-offer-prices > .venue-offer:first-child { border-top:0; }
+.venue-offer strong { display:block; font-size:18px; font-weight:700; color:#252a2b; }
+.venue-offer-sector { color:#303938; }
+.venue-offer .popup-group__seats-calc { flex:none; }
+.venue-offers [role=status] {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  border-top:1px solid #e3e6e5; padding-top:12px; font-size:15px; font-weight:600;
+}
+.venue-offers [role=status] strong { font-size:18px; font-variant-numeric:tabular-nums; }
+.venue-offers [role=alert] { color:#b6322b; font-size:14px; }
+.venue-group-purchase:has(.venue-offers) .venue-description > p {
+  max-height:clamp(90px,16dvh,136px);
+}
+@media (max-width:768px) {
+  .venue-group-purchase:has(.venue-offers) .venue-group-photo:not([hidden]) {
+    height:clamp(90px,calc(100dvh - 630px),165px);
+  }
+  .venue-group-purchase #venue-offer-description > p { max-height:clamp(144px,calc(29dvh + 14px),232px); }
+  .venue-group-purchase:has(.venue-offers) .venue-description > p {
+    max-height:clamp(76px,12dvh,116px);
+  }
+  .venue-offers { margin:14px 0 8px; }
+  .venue-offer { padding:8px 0; }
+  .venue-offers [role=status] { padding-top:8px; }
+  .venue-group-purchase:has(.venue-offers) .venue-group-placement { margin-bottom:12px; }
+}
+
+/* Keep the confirmed price clear of the fixed checkout button on narrow screens. */
+@media (max-width:440px) {
+  body:has(#schemeModal.show .venue-scheme-map) .tickets_sum.item-cart-bottom {
+    flex-direction:column;
+    line-height:16px;
+    padding:4px 8px;
+  }
+  body:has(#schemeModal.show .venue-scheme-map) .tickets_sum .item-cart-bottom__selected::before {
+    display:none;
+  }
+  body:has(#schemeModal.show .venue-scheme-map) .tickets_sum .item-cart-bottom__price {
+    font-weight:700;
+  }
 }

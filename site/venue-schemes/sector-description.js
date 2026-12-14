@@ -1,4 +1,7 @@
+import {watchScrollbar} from './scroll-activity.js';
+
 export function mountSectorDescription(paragraph) {
+    watchScrollbar(paragraph);
     const wrapper = document.createElement('div');
     wrapper.className = 'venue-description';
     paragraph.before(wrapper);

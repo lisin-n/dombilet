@@ -1,6 +1,6 @@
-import {mountSectorDescription} from './sector-description.js';
+import {mountSectorDescription} from './sector-description.js?v=2';
 import {createSectorGallery} from './sector-gallery.js';
-import {connectTicketView} from './ticket-view.js';
+import {connectTicketView} from './ticket-view.js?v=41';
 // The native map remains the authority for sector IDs, availability and purchase actions.
 const asset = file => new URL(file, import.meta.url);
 const normalize = value => (value || '').toLowerCase().replace(/^(?:сектор|sector|sektor)[ _-]*/u,'').replace(/[^a-zа-яё0-9]/gu,'');
@@ -181,6 +181,10 @@ function loadVisibleTiles(svg) {
 function fitMobileScheme(modal) {
     const viewport = window.visualViewport;
     if (!modal || !viewport) return;
+    const cart = document.querySelector('.page__bottom-cart');
+    const cartSize = new ResizeObserver(() => {
+        modal.style.setProperty('--venue-cart-height', cart.offsetHeight + 'px');
+    });
     function fit() {
         modal.style.setProperty('--venue-screen-top', viewport.offsetTop + 'px');
         modal.style.setProperty('--venue-screen-left', viewport.offsetLeft + 'px');
@@ -190,10 +194,12 @@ function fitMobileScheme(modal) {
     // The site moves the map into this dialog at the end of its opening transition.
     modal.addEventListener('shown.bs.modal', () => {
         fit();
+        if (cart) cartSize.observe(cart);
         viewport.addEventListener('resize', fit);
         viewport.addEventListener('scroll', fit);
     });
     modal.addEventListener('hidden.bs.modal', () => {
+        cartSize.disconnect();
         viewport.removeEventListener('resize', fit);
         viewport.removeEventListener('scroll', fit);
     });
@@ -236,7 +242,7 @@ async function mount(control) {
         const text = typeof content === 'string' ? content : content?.description || '';
         const memberPhotos = record.members?.map(id => sectors[id].photo);
         const photos = (content?.photos ?? memberPhotos ?? sector.photos ?? [sector.photo]).filter(photo => photo?.src);
-        if (ticketView.openQuantity(record, sector, text, photos)) return;
+        if (ticketView.openQuantity(record, sector, text, photos, content?.offers)) return;
         info.querySelector('h2').textContent = sector.name;
         info.querySelector('[data-stock]').textContent = record.stock;
         info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
@@ -255,7 +261,7 @@ async function mount(control) {
         const files = await Promise.all([fetch(svgURL), fetch(asset(venue+'.json')), fetch(asset('map-shell.html'))]);
         if (!files.every(r => r.ok)) throw Error('Map assets unavailable');
         const [drawing, config, shell, {mountMap}] = await Promise.all([
-            files[0].text(), files[1].json(), files[2].text(), import('./map.js')
+            files[0].text(), files[1].json(), files[2].text(), import('./map.js?v=10')
         ]);
         sectors = config.sectors;
         aliases = aliasesFor(config,venue);
@@ -266,7 +272,7 @@ async function mount(control) {
         stage.prepend(svg);
         setHeading();
         const css = document.createElement('link');
-        css.rel='stylesheet'; css.href=asset('map.css');
+        css.rel='stylesheet'; css.href=asset('map.css?v=11');
         const loaded = new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
         shadow.prepend(css);
         await loaded;
