@@ -232,7 +232,7 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   min-height: 0;
   max-height: none;
 }
-.map-stage:not(.krasnodar-map)::after {
+.map-stage:not(.krasnodar-map, .arena-map)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -273,8 +273,24 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
 .yas-reference-map .sector-label-link:not(.is-unavailable) text {
   stroke: #53606a;
 }
-.krasnodar-svg .sector.is-unavailable { opacity: 1; }
-.krasnodar-svg .sector.is-unavailable .sector-surface {
+.arena-map .map-svg .sector text { font-weight: 700; pointer-events: none; }
+.arena-map .credits { display:none; } /* Attribution lives in the event details. */
+@media (min-width:769px) and (max-height:760px) {
+  .map-stage.arena-map { height: max(288px, calc(100dvh - 106px)); }
+  :host(.arena-prices) .price-legend {
+    flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin;
+    mask-image:linear-gradient(to right, var(--left-edge, black), black 24px, black calc(100% - 24px), var(--right-edge, black));
+  }
+  :host(.arena-prices) .price-legend.can-scroll-right { --right-edge:transparent; }
+  :host(.arena-prices) .price-legend.can-scroll-left { --left-edge:transparent; }
+}
+@media (min-width:769px) and (max-width:860px) {
+  .widget-root:has(.arena-map) .venue-event-heading { display:none; }
+  .map-card .map-wrap:has(.arena-map) { padding:0; }
+  .map-stage.arena-map { border-radius:0; }
+}
+:is(.krasnodar-svg, .arena-map .map-svg) .sector.is-unavailable { opacity: 1; }
+:is(.krasnodar-svg, .arena-map .map-svg) .sector.is-unavailable .sector-surface {
   fill: #e9ece9 !important;
   stroke: #d4dad5 !important;
 }
@@ -347,6 +363,24 @@ dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius
   grid-template: "photo copy" 1fr "photo actions" auto / minmax(0, 1.25fr) minmax(0, 1fr);
 }
 .sector-gallery:not([hidden]) { grid-area:photo; display:flex; }
+.sector-details.is-photo-only .sector-gallery { height: auto; }
+.sector-details.is-photo-only .venue-gallery-track { position: relative; }
+.sector-details.is-photo-only .venue-gallery-track > img {
+  height: auto;
+  aspect-ratio: auto 3 / 2;
+  max-height: 62dvh;
+  object-fit: contain;
+  background: #172128;
+}
+@media (min-width:769px) {
+  .sector-details.is-photo-only[open] {
+    width: min(760px, 100vw - 40px);
+    grid-template: "photo photo" auto "copy actions" auto / 1fr auto;
+  }
+  .sector-details.is-photo-only .sector-details-copy { padding: 18px 24px; }
+  .sector-details.is-photo-only .venue-description { margin-top: 4px; }
+  .sector-details.is-photo-only .sector-details-actions { align-self: center; padding: 12px 24px 12px 0; }
+}
 .sector-details-copy { grid-area: copy; padding: 28px 26px 18px; }
 .sector-details h2 { margin: 0; padding-right: 35px; font-size: var(--venue-ticket-heading-size); line-height: 1.2; overflow-wrap: anywhere; }
 .sector-details .venue-description { margin-top:12px; }

@@ -19,7 +19,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   }));
   const names = new Map(Object.values(config.sectors).map(s => [s.name.replace(/\s+/g,' ').trim().toUpperCase(),s.id]));
   stage.querySelectorAll('.map-svg text').forEach(label => {
-    if(label.closest('[data-sector]')) return;
+    if(label.closest('[data-sector], [data-entrances]')) return;
     const key = names.get(label.textContent.replace(/\s+/g,' ').trim().toUpperCase());
     if(!key) return;
     label.dataset.sector = key;
@@ -30,11 +30,12 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
 
 
   const available = key => inventory.has(key);
+  const canOpen = key => available(key) || Boolean(config.sectors[key]?.previewBand);
   const priceFor = key => inventory.get(key)?.price ?? 0;
   const stockText = key => inventory.get(key)?.stock || '';
-  const priceFilterKey = s => inventory.get(s.id)?.color.toLowerCase();
+  const priceBand = sector => inventory.get(sector.id) ?? sector.previewBand;
   function matchesFilter(sector) {
-    return !selectedPrices.size || (available(sector.id) && selectedPrices.has(priceFilterKey(sector)));
+    return !selectedPrices.size || selectedPrices.has(priceBand(sector)?.color.toLowerCase());
   }
   const legend = $('price-legend');
   const updateLegendEdges = watchPriceScroll(legend);
@@ -75,23 +76,26 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
       const key = group.dataset.sector, sector = config.sectors[key];
       if (!sector) return;
       const canBuy = available(key);
-      group.classList.toggle('is-unavailable', !canBuy);
-      group.classList.toggle('is-filtered', canBuy && !matchesFilter(sector));
-      group.setAttribute('tabindex', canBuy ? '0' : '-1');
-      group.setAttribute('aria-disabled', String(!canBuy));
+      const enabled = canOpen(key);
+      group.classList.toggle('is-unavailable', !enabled);
+      group.classList.toggle('is-photo-only', enabled && !canBuy);
+      group.classList.toggle('is-filtered', enabled && !matchesFilter(sector));
+      group.setAttribute('tabindex', enabled ? '0' : '-1');
+      group.setAttribute('aria-disabled', String(!enabled));
       if (!group.classList.contains('sector')) return;
       group.classList.remove('sold');
-      group.setAttribute('aria-label', `${sector.name}. ${canBuy ? money(priceFor(key)) + '. ' + stockText(key) : 'Нет в продаже'}`);
-      const color = canBuy ? inventory.get(key).color : '#c8cec9';
-      group.style.setProperty('--sector-color', color);
-      if (canBuy) group.style.setProperty('--sector-fill', inventory.get(key).fill);
-      const surfaces = isYas ? '.sec-shape, .zone-shape' : ':scope > :is(path, rect, polygon)';
+      const band = priceBand(sector);
+      const status = canBuy ? money(priceFor(key)) + '. ' + stockText(key) : enabled ? 'Посмотреть фото. Нет билетов' : 'Нет в продаже';
+      group.setAttribute('aria-label', `${sector.name}. ${status}`);
+      group.style.setProperty('--sector-color', band?.color ?? '');
+      group.style.setProperty('--sector-fill', band?.fill ?? '');
+      const surfaces = isYas ? '.sec-shape, .zone-shape' : ':scope > :is(path, rect, polygon, ellipse, circle, polyline)';
       group.querySelectorAll(surfaces).forEach(shape => shape.classList.add('sector-surface'));
     });
   }
 
   function openSector(key) {
-    if (available(key)) onChoose(config.sectors[key],inventory.get(key));
+    if (canOpen(key)) onChoose(config.sectors[key],inventory.get(key));
   }
   function togglePriceFilter(key) {
     if (selectedPrices.has(key)) selectedPrices.delete(key);
@@ -107,6 +111,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
   const photoRect = isYas ? $('yas-photo-bounds') : $('kras-photo-bounds')?.querySelector('rect');
   const photoBounds = photoRect && ['x','y','width','height'].map(attr => photoRect[attr].baseVal.value);
   function panBounds(view) {
+    if (config.frame) return view.extent || view.landscape;
     const usePhotoBounds = isYas ? view.svg.classList.contains('realistic') : phoneLayout.matches;
     return usePhotoBounds && photoBounds ? photoBounds : view.bounds;
   }
@@ -124,15 +129,29 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
       w, h
     ];
   }
-  const watermarkPattern = $('kras-map-watermark');
+  const watermarkPattern = $('kras-map-watermark') || (config.frame && stage.querySelector('pattern'));
   const watermarkContainers = [root.host.closest('.map'), document.getElementById('schemeModal')];
   const entrances = stage.querySelector('[data-entrances]');
+  // The facade sign and its bottom-anchored gate are laid out as a pair.
+  const landmarks = stage.querySelectorAll('.surrounding-labels text:not([data-facade-sign])');
+  // Keep the names of nearby streets and stands unless covered by a gate.
+  function syncGateLabels() {
+    if (!landmarks.length) return;
+    const plates = entrances.getAttribute('display') === 'inline'
+      ? Array.from(entrances.querySelectorAll('rect'), r=>r.getBoundingClientRect()) : [];
+    for (const label of landmarks) {
+      const b=label.getBoundingClientRect();
+      const covered=plates.some(a=>a.right>b.left-3 && a.left<b.right+3 && a.bottom>b.top-3 && a.top<b.bottom+3);
+      label.style.visibility=covered?'hidden':'';
+    }
+  }
   function syncMapScale(view) {
     if (!view.svg.clientWidth) return;
     if (entrances) {
       const matrix = entrances.parentNode.getScreenCTM();
       const stadiumScale = matrix && Math.hypot(matrix.a, matrix.b);
       if (stadiumScale > 0) entrances.style.setProperty('--entrance-scale', Math.min(1.9, Math.max(1, .5 / stadiumScale)));
+      if (config.frame) syncGateLabels();
     }
     const scale = view.svg.getScreenCTM()?.a;
     if (!watermarkPattern || !(scale > 0)) return;
@@ -146,11 +165,69 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     view.svg.setAttribute('viewBox',view.current.map(n=>n.toFixed(2)).join(' '));
     if (view.current[2] !== previousWidth) syncMapScale(view);
   }
+  function setArenaBleed(view, extra) {
+    view.svg.querySelectorAll('[data-bleed]').forEach(n=>n.remove());
+    view.extent = null;
+    if (!extra) return;
+    const [left, top, width, height] = view.landscape;
+    const aerial = view.svg.querySelector('[data-basemap]');
+    aerial.id = 'arena-aerial';
+    const edge = height / 6;
+    for (const bottom of [false, true]) {
+      const strip = document.createElementNS(view.svg.namespaceURI,'svg');
+      strip.setAttribute('data-bleed','');
+      strip.setAttribute('x',left);
+      strip.setAttribute('y',top+(bottom ? height-edge : -extra));
+      strip.setAttribute('width',width);
+      strip.setAttribute('height',edge+extra);
+      strip.setAttribute('viewBox',[left,top+(bottom ? height-edge : 0),width,edge].join(' '));
+      strip.setAttribute('preserveAspectRatio','none');
+      strip.setAttribute('overflow','hidden');
+      strip.setAttribute('pointer-events','none');
+      const copy = document.createElementNS(view.svg.namespaceURI,'use');
+      copy.setAttribute('href','#'+aerial.id);
+      strip.append(copy);
+      aerial.after(strip);
+    }
+    view.extent = [left,top-extra,width,height+2*extra];
+  }
   function resizeMap(force = false) {
     const {width, height} = stage.getBoundingClientRect();
     if (!width || !height) return;
     syncStrokeWidth();
     for (const view of views.values()) {
+      if (config.frame) {
+        // Fit the overview once per layout, regardless of the visibility of the gates.
+        const [cx, cy, w, h] = config.frame;
+        const [gateWidth, gateHeight] = config.gateSize || [0, 0];
+        const ratio = width / height;
+        if (!force && view.ratio === ratio) continue;
+        let maxWidth = Math.min(view.landscape[2], view.landscape[3] * ratio);
+        const [left, top, oldWidth, oldHeight] = view.current;
+        // Keep gate 8 above the zoom buttons in short, portrait map dialogs.
+        const centered = stage.classList.contains('gazprom-arena-map');
+        const cornerWidth = centered && height < 440 && width < 430 ? 1260 : 0;
+        const fitWidth = Math.min(view.landscape[2], Math.max(w, gateWidth, h * ratio, gateHeight * ratio, cornerWidth));
+        // On very tall phones only the decorative top and bottom edges
+        // need extra height. The rink, stands and marker locations stay fixed.
+        const heightAtCenter = centered ? 2 * Math.min(cy-view.landscape[1],view.landscape[1]+view.landscape[3]-cy) : view.landscape[3];
+        const extra = ratio < 1 ? Math.max(0, (fitWidth/ratio-heightAtCenter)/2) : 0;
+        if (extra || view.extent) {
+          setArenaBleed(view, extra);
+          if (extra) maxWidth = fitWidth;
+        }
+        const fit = Math.min(maxWidth, fitWidth);
+        const reset = force || !view.ratio || oldWidth >= view.fit - 1;
+        const nextWidth = reset ? fit : Math.min(fit, oldWidth);
+        const centerX = reset ? cx : left + oldWidth / 2;
+        const centerY = reset ? cy : top + oldHeight / 2;
+        view.ratio = ratio;
+        view.fit = fit;
+        view.bounds = [0, 0, maxWidth, maxWidth / ratio];
+        applyView(view, [centerX - nextWidth / 2, centerY - nextWidth / ratio / 2, nextWidth, nextWidth / ratio]);
+        syncMapScale(view);
+        continue;
+      }
       const fillViewport = phoneLayout.matches || (isYas && view.svg.classList.contains('realistic'));
       const [x, y, w, h] = view.initial;
       const newHeight = fillViewport ? Math.max(h, w * height / width) : h;
@@ -170,6 +247,9 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     syncMapScale(currentView());
   }
   new ResizeObserver(() => resizeMap()).observe(stage);
+  if (config.frame && entrances) {
+    new MutationObserver(syncGateLabels).observe(entrances, {attributes:true, attributeFilter:['display']});
+  }
   function animateView(view, target) {
     cancelAnimationFrame(animation);
     target=constrain(view,target); const start=[...view.current],t0=performance.now();
@@ -205,7 +285,8 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
       stage.querySelectorAll('.sector[data-sector="' + CSS.escape(id) + '"]').forEach(shape => shape.classList.add('is-hovered'));
     }
     const tip=$('map-tooltip');
-    let details = '<span>Нет в продаже</span>';
+    let details = canOpen(key) ? '<span>Посмотреть фото · Нет билетов</span>' : '<span>Нет в продаже</span>';
+    if (!record && sector.previewBand) details += `<span>Категория от ${money(sector.previewPrice)}</span>`;
     if (record) {
       const price = record.maxPrice > record.price
         ? number.format(record.price) + ' - ' + money(record.maxPrice)
@@ -224,14 +305,14 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     $('nearby-title').textContent='Какой сектор открыть?';
     $('nearby-dialog').querySelector('.eyebrow').textContent='Рядом несколько секторов';
     const svg=currentView().svg;
-    const candidates=[...svg.querySelectorAll('.sector[data-sector]')].filter(g=>available(g.dataset.sector)).map(g=>{
+    const candidates=[...svg.querySelectorAll('.sector[data-sector]')].filter(g=>canOpen(g.dataset.sector)).map(g=>{
       const r=g.getBoundingClientRect();
       const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
       return {key:g.dataset.sector,distance:Math.hypot(dx,dy)};
     }).filter(c=>c.distance<24).sort((a,b)=>a.distance-b.distance).slice(0,3);
     if(!candidates.length)return;
     if(candidates.length===1){openSector(candidates[0].key);return;}
-    $('nearby-options').innerHTML=candidates.map(({key})=>`<button type="button" data-open-sector="${key}"><span>${html(config.sectors[key].name)}</span><b>${available(key)?money(priceFor(key)):'Нет билетов'}</b></button>`).join('');
+    $('nearby-options').innerHTML=candidates.map(({key})=>`<button type="button" data-open-sector="${key}"><span>${html(config.sectors[key].name)}</span><b>${available(key)?money(priceFor(key)):'Посмотреть фото'}</b></button>`).join('');
     $('nearby-dialog').showModal();
   }
   stage.addEventListener('pointerdown',event=>{
@@ -314,6 +395,7 @@ export function mountMap(root, config, isYas, onChoose, nativeHeader) {
     if(target.dataset.close){$(target.dataset.close).close();return;}
   });
   function fitLayout() {
+    if (config.frame) return resizeMap(true);
     views.forEach(view => {
       view.initial = phoneLayout.matches && !isYas ? [-65,-60,1100,850] : view.landscape;
       if (isYas) {

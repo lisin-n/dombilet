@@ -86,6 +86,7 @@ function mountViewTabs(map, nativeHeader) {
     header.className = 'venue-view-header';
     const prices = document.createElement('div');
     prices.className = 'venue-desktop-prices';
+    if (map.querySelector('[data-event-map]')) prices.classList.add('arena-prices');
     const priceRoot = prices.attachShadow({mode:'open'});
     header.append(prices);
     map.prepend(header);
@@ -132,9 +133,11 @@ function prepareDrawing(source, url) {
     const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
     if (doc.documentElement.localName !== 'svg') throw Error('Invalid venue SVG');
     const svg = document.importNode(doc.documentElement, true);
-    svg.setAttribute('viewBox', svg.dataset.initialViewBox);
+    if (svg.dataset.initialViewBox) svg.setAttribute('viewBox', svg.dataset.initialViewBox);
     for (const image of svg.querySelectorAll('image[href]')) {
-        const href = new URL(image.getAttribute('href'), url).href;
+        const resource = new URL(image.getAttribute('href'), url);
+        if (svg.dataset.initialViewBox && url.search && !resource.search) resource.search = url.search;
+        const href = resource.href;
         if (image.closest('[data-detail-tiles]')) {
             image.dataset.src = href;
             image.removeAttribute('href');
@@ -207,6 +210,7 @@ function fitMobileScheme(modal) {
 
 async function mount(control) {
     const venue = control.dataset.venue;
+    const eventMap = control.hasAttribute('data-event-map');
     const native = control.parentElement.querySelector('#map');
     const nativeHeader = native.parentElement.querySelector('.map-header');
     const descriptions = JSON.parse(native.parentElement.querySelector('.venue-sector-descriptions')?.textContent || '{}');
@@ -238,14 +242,17 @@ async function mount(control) {
     }).observe(native);
     function showInfo(sector, record) {
         selected = sector.id;
-        const content = descriptions[record.node.dataset.pk];
-        const text = typeof content === 'string' ? content : content?.description || '';
-        const memberPhotos = record.members?.map(id => sectors[id].photo);
-        const photos = (content?.photos ?? memberPhotos ?? sector.photos ?? [sector.photo]).filter(photo => photo?.src);
-        if (ticketView.openQuantity(record, sector, text, photos, content?.offers)) return;
+        const content = record && descriptions[record.node.dataset.pk];
+        const memberPhotos = record?.members?.flatMap(id => sectors[id].photos);
+        const photos = content?.photos ?? memberPhotos ?? sector.photos;
+        const text = record ? (typeof content === 'string' ? content : content?.description || '') : 'Билетов в продаже нет.';
+        if (record && ticketView.openQuantity(record, sector, text, photos, content?.offers)) return;
+        info.classList.toggle('is-photo-only', !record);
+        info.querySelector('dl').hidden = !record;
+        info.querySelector('[data-choose]').hidden = !record;
         info.querySelector('h2').textContent = sector.name;
-        info.querySelector('[data-stock]').textContent = record.stock;
-        info.querySelector('[data-price]').textContent = 'от ' + record.price.toLocaleString('ru-RU') + ' ₽';
+        info.querySelector('[data-stock]').textContent = record?.stock || '';
+        info.querySelector('[data-price]').textContent = record ? 'от ' + record.price.toLocaleString('ru-RU') + ' ₽' : '';
         setDescription(text);
         gallery.setPhotos(photos);
         info.showModal();
@@ -257,22 +264,42 @@ async function mount(control) {
         render(loading || !records ? new Map() : records);
     }
     async function prepare() {
-        const svgURL = asset(venue+'.svg');
-        const files = await Promise.all([fetch(svgURL), fetch(asset(venue+'.json')), fetch(asset('map-shell.html'))]);
+        const venueFile = eventMap ? file => new URL(file, document.baseURI) : asset;
+        const revision = eventMap ? '?v=' + ({'ska-arena':6,'tatneft-arena':5,'cska-arena':6,'lukoil-arena':7,'gazprom-arena':5}[venue] || 3) : '';
+        const svgURL = venueFile(venue+'.svg'+revision);
+        const files = await Promise.all([fetch(svgURL), fetch(venueFile(venue+'.json'+(revision || '?v=2'))), fetch(asset('map-shell.html'))]);
         if (!files.every(r => r.ok)) throw Error('Map assets unavailable');
         const [drawing, config, shell, {mountMap}] = await Promise.all([
-            files[0].text(), files[1].json(), files[2].text(), import('./map.js?v=10')
+            files[0].text(), files[1].json(), files[2].text(), import('./map.js?v=18')
         ]);
         sectors = config.sectors;
+        // Photo previews share the event's price palette without adding tickets to inventory.
+        const ranges = Object.entries(JSON.parse(native.dataset.priceRanges || '{}'));
+        for (const sector of Object.values(sectors)) {
+            sector.photos = (sector.photos?.length ? sector.photos : [sector.photo]).filter(photo => photo?.src);
+            if (!sector.photos.length || !sector.previewPrice) continue;
+            const band = ranges.find(([, [min, max]]) => sector.previewPrice >= min && sector.previewPrice <= max);
+            if (band) sector.previewBand = {color: band[0], fill: opaqueSectorFill(band[0])};
+        }
         aliases = aliasesFor(config,venue);
         shadow.innerHTML = shell;
         const stage = shadow.getElementById('map-stage');
         stage.classList.add(venue+'-map');
         const svg = prepareDrawing(drawing, svgURL);
+        if (eventMap) {
+            stage.classList.add('arena-map');
+            svg.classList.add('map-svg');
+            svg.dataset.orient = 'stadium';
+            for (const zone of svg.querySelectorAll('[data-sectors] > [data-id]')) {
+                zone.classList.add('sector');
+                zone.dataset.sector = zone.dataset.id;
+                zone.setAttribute('role','button');
+            }
+        }
         stage.prepend(svg);
         setHeading();
         const css = document.createElement('link');
-        css.rel='stylesheet'; css.href=asset('map.css?v=11');
+        css.rel='stylesheet'; css.href=asset('map.css?v=15');
         const loaded = new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;});
         shadow.prepend(css);
         await loaded;
@@ -325,7 +352,7 @@ async function mount(control) {
             info.close();
             if (record && !native.classList.contains('loading')) {
                 // Dispatch the same bubbling click handled by the market's sale-type specific code.
-                ticketView.start(venue === 'krasnodar' ? record.fill : undefined);
+                ticketView.start(venue === 'krasnodar' || eventMap ? record.fill : undefined);
                 record.node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
                 // On phones the native map asks to open the sector again; the buyer just confirmed that here.
                 const mobileOpen = document.querySelector('.mobile_sector.active .mobile_sector__button');

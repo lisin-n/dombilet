@@ -91,6 +91,7 @@
       link.textContent = 'dombilet.ru';
       link.style.color = '#e87919';
       box.append(link, '.');
+      if (window.arenaPreview) box.textContent = 'Это демо. Оформление заказа отключено.';
       document.body.append(box);
     }
     box.hidden = false;
@@ -110,9 +111,11 @@
       '/ajax/sector.php': 'sector-' + Number(data.sector) + '.json',
       '/ajax/ticket-list-sector.php': 'list-' + Number(data.sector) + '.html'
     }[path];
-    if (file) return read({ ...opts, url: new URL('offers/' + file + offerVersion, location.href).href,
+    const resource = window.arenaPreview?.resource(file) || file;
+    if (file) return read({ ...opts, url: new URL('offers/' + resource + offerVersion, location.href).href,
       type: 'GET', method: 'GET', data: undefined, dataType: 'text',
       dataFilter(text) {
+        if (window.arenaPreview) text = window.arenaPreview.response(file, text);
         if (path === '/ajax/ticket-list-sector.php') {
           const list = document.createElement('template');
           list.innerHTML = text;
