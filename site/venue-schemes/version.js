@@ -1,6 +1,6 @@
 import {mountSectorDescription} from './sector-description.js?v=2';
 import {createSectorGallery} from './sector-gallery.js';
-import {connectTicketView} from './ticket-view.js?v=41';
+import {connectTicketView} from './ticket-view.js?v=42';
 // The native map remains the authority for sector IDs, availability and purchase actions.
 const asset = file => new URL(file, import.meta.url);
 const normalize = value => (value || '').toLowerCase().replace(/^(?:сектор|sector|sektor)[ _-]*/u,'').replace(/[^a-zа-яё0-9]/gu,'');

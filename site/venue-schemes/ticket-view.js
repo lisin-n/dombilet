@@ -94,7 +94,18 @@ function markLimitedView(place) {
     place.append(eye);
 }
 
-function connectLimitedViewConfirmation(map) {
+// Read one representation of the group, even when both the map and list are mounted.
+function relatedPlaces(place) {
+    const group = place.dataset.linkedTicketsId;
+    if (!group) return [place];
+    const scope = place.closest('.mapa, .tickets, .sectors__row');
+    if (!scope) return [place];
+    const places = [...scope.querySelectorAll(`[data-seat][data-linked-tickets-id="${CSS.escape(group)}"]`)];
+    return places.sort((a,b) => Number(a.dataset.row) - Number(b.dataset.row) ||
+        Number(a.dataset.seat) - Number(b.dataset.seat));
+}
+
+function connectSeatConfirmation(map) {
     const mobile = matchMedia('(max-width: 768px)');
     const dialog = document.createElement('dialog');
     dialog.className = 'venue-seat-confirm';
@@ -106,7 +117,7 @@ function connectLimitedViewConfirmation(map) {
             <span data-place></span><strong data-price-label></strong>
         </div>
         <div id="venue-confirm-warning">
-            <strong>Место с ограниченной видимостью</strong>
+            <strong></strong>
         </div>
         <button type="button" data-confirm>Выбрать место</button>
         <button type="button" data-cancel>Отказаться</button>
@@ -131,25 +142,53 @@ function connectLimitedViewConfirmation(map) {
             event.clientY < box.top || event.clientY > box.bottom) cancel();
     });
     dialog.querySelector('[data-confirm]').onclick = () => {
-        const place = pending;
+        const selection = pending;
         cancel();
-        if (!place || !map.contains(place) || place.matches('.selected') || !place.getClientRects().length) return;
+        if (!selection) return;
+        const {place, places} = selection;
+        if (!map.contains(place) || !place.getClientRects().length) return;
+        const current = relatedPlaces(place);
+        if (current.length !== places.length || current.some((p,i) => p !== places[i] || p.matches('.selected'))) return;
         // Only this one click may reach the existing basket handler without another prompt.
         confirmedClick = new MouseEvent('click', {bubbles:true, cancelable:true});
+        confirmedClick.linkedSeatsConfirmed = places.length > 1;
         place.dispatchEvent(confirmedClick);
         confirmedClick = null;
     };
-    function limitedPlace(target) {
+    function confirmationTarget(target) {
         if (!mobile.matches && !map.closest('#schemeModal.show')) return null;
-        return target.closest(':is(.mapa .active, .ticket-row_list-item)[data-limited-view="true"]:not(.selected)');
+        const place = target.closest(':is(.mapa .active, .ticket-row_list-item)[data-seat]');
+        if (!place || place.dataset.limitedView === 'true') return place;
+        return place.dataset.linkedTicketsId && relatedPlaces(place).length > 1 ? place : null;
     }
     function showConfirmation(place) {
         if (dialog.open || !map.contains(place)) return;
-        pending = place;
-        const {sector, row, seat, price} = place.dataset;
-        dialog.querySelector('h2').textContent = sector;
-        dialog.querySelector('[data-place]').textContent = `Ряд ${row} · Место ${seat}`;
-        dialog.querySelector('[data-price-label]').textContent = Number(price).toLocaleString('ru-RU') + ' ₽';
+        const places = relatedPlaces(place);
+        pending = {place, places};
+        const linked = places.length > 1;
+        const rows = new Map();
+        let total = 0;
+        for (const {dataset:{row, seat, price}} of places) {
+            if (!rows.has(row)) rows.set(row, []);
+            rows.get(row).push(seat);
+            total += Number(price);
+        }
+        const details = [...rows].map(([row, seats]) =>
+            `Ряд ${row} · ${seats.length > 1 ? 'Места' : 'Место'} ${seats.join(', ')}`);
+        const warnings = [];
+        const count = places.length;
+        const noun = {one:'место', few:'места', many:'мест'}[new Intl.PluralRules('ru').select(count)];
+        if (linked) warnings.push(`Эти ${count} ${noun} можно выбрать только вместе.`);
+        const limited = places.filter(p => p.dataset.limitedView === 'true');
+        if (limited.length) {
+            const numbers = linked ? ' ' + limited.map(p => p.dataset.seat).join(', ') : '';
+            warnings.push(`${limited.length > 1 ? 'Места' : 'Место'}${numbers} с ограниченной видимостью`);
+        }
+        dialog.querySelector('h2').textContent = place.dataset.sector;
+        dialog.querySelector('[data-place]').textContent = details.join(' · ');
+        dialog.querySelector('[data-price-label]').textContent = (linked ? 'Итого ' : '') + total.toLocaleString('ru-RU') + ' ₽';
+        dialog.querySelector('#venue-confirm-warning strong').textContent = warnings.join(' ');
+        dialog.querySelector('[data-confirm]').textContent = linked ? `Выбрать ${count} ${noun}` : 'Выбрать место';
         dialog.showModal();
     }
 
@@ -157,8 +196,8 @@ function connectLimitedViewConfirmation(map) {
     let tap;
     const trackTouch = {capture:true, passive:true};
     map.addEventListener('touchstart', event => {
-        const place = event.touches.length === 1 && limitedPlace(event.target);
-        tap = place ? {place, start:event.touches[0]} : null;
+        const place = event.touches.length === 1 && confirmationTarget(event.target);
+        tap = place ? {place, start:event.touches[0], selected:place.matches('.selected')} : null;
     }, trackTouch);
     function moved(touch) {
         return touch.identifier !== tap.start.identifier ||
@@ -170,17 +209,19 @@ function connectLimitedViewConfirmation(map) {
     map.addEventListener('touchcancel', () => { tap = null; }, trackTouch);
     map.addEventListener('touchend', event => {
         if (!tap) return;
-        const place = tap.place;
+        const {place, selected} = tap;
         const valid = !event.touches.length && !moved(event.changedTouches[0]);
         tap = null;
-        if (!valid || !limitedPlace(place)) return;
+        if (!valid || !confirmationTarget(place)) return;
+        // Leaflet may have already removed the seats before the browser fires its own click.
+        if (selected && place.matches('.selected')) return;
         if (event.cancelable) event.preventDefault();
-        showConfirmation(place);
+        if (!selected) showConfirmation(place);
     }, {capture:true, passive:false});
     map.addEventListener('click', event => {
         if (event === confirmedClick) return;
-        const place = limitedPlace(event.target);
-        if (!place) return;
+        const place = confirmationTarget(event.target);
+        if (!place || place.matches('.selected')) return;
         event.preventDefault();
         event.stopPropagation();
         showConfirmation(place);
@@ -338,7 +379,7 @@ function showOfferPicker(popup, sector, offers) {
 export function connectTicketView(native) {
     const seats = native.parentElement.querySelector('.sector_popup');
     const quantity = document.getElementById('buy-ticket-popup-group');
-    connectLimitedViewConfirmation(native.closest('.map'));
+    connectSeatConfirmation(native.closest('.map'));
     const legend = document.createElement('div');
     legend.className = 'venue-seat-legend';
     const priceFilters = document.createElement('div');

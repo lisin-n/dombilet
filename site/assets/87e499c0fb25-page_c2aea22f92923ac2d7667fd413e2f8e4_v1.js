@@ -21812,7 +21812,7 @@ $(function() {
                 $('body').on('mouseout', '#mesta .active', clearOnlySelectedOnLeave);
                 var siteTheme = $(".map").attr("data-theme");
                 // Покупка одиночных билетов кериола
-                $('body').on('click', '#mesta .active:not(.active-group), .ticket-row_list-item', function () {
+                $('body').on('click', '#mesta .active:not(.active-group), .ticket-row_list-item', function (event) {
                     /**Костыль под айфоны */
                     if ($(this).data('timeout') == 'on'){
                         return;
@@ -21912,7 +21912,7 @@ $(function() {
                                     });
                                 }
                                 updateCountProducts({'sum': data.data.FULL_PRICE, 'count': count, 'dopCount': dopCount, 'dopSum': dopSum});
-                                if (dataLocal.linked_tickets_id && shouldSelect) {
+                                if (dataLocal.linked_tickets_id && shouldSelect && !event.originalEvent?.linkedSeatsConfirmed) {
                                     showLinkedTicketsPopup();
                                 }
 
@@ -23499,7 +23499,7 @@ $(function() {
         
         // BEGIN ->ЛОГИКА ОТРАБОТКИ НАЖАТИЯ НА ЕДИНИЧНОЕ МЕСТО В СЕКТОРЕ
         // Покупка одиночных билетов кериола
-        $("body").on("click", ".mapa .active, .ticket-row_list-item", function () {
+        $("body").on("click", ".mapa .active, .ticket-row_list-item", function (event) {
             /**Костыль под айфоны */
             if ($(this).data("timeout") == "on") return;
             else {
@@ -23614,7 +23614,7 @@ $(function() {
                         if (typeof updateCountProducts === 'function') {
                             updateCountProducts({'sum': data.data.FULL_PRICE, 'count': count, 'dopCount': dopCount, 'dopSum': dopSum});
                         }
-                        if (dataLocal.linked_tickets_id && shouldSelect) {
+                        if (dataLocal.linked_tickets_id && shouldSelect && !event.originalEvent?.linkedSeatsConfirmed) {
                             showLinkedTicketsPopup();
                         }
 
