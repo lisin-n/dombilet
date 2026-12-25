@@ -94,6 +94,52 @@ function markLimitedView(place) {
     place.append(eye);
 }
 
+// Keep the row/seat child indexes intact: older SVGs are addressed by :nth-child.
+function markLinkedSeats(map, places, colors) {
+    const groups = new Map();
+    for (const place of places) {
+        const id = place.dataset.linkedTicketsId;
+        if (!id) continue;
+        if (!groups.has(id)) groups.set(id, []);
+        groups.get(id).push(place);
+    }
+
+    const existing = new Map(Array.from(map.querySelectorAll('.venue-seat-link'), el => [el.dataset.link, el]));
+    const links = [];
+    for (const [id, members] of groups) {
+        if (members.length < 2) continue;
+        const sector = members[0].closest('g[id]');
+        if (!sector) continue;
+        const boxes = members.map(place => place.querySelector('rect')?.getBBox());
+        if (boxes.some(box => !box?.width || !box.height)) continue;
+        boxes.sort((a,b) => a.x - b.x);
+        const first = boxes[0], last = boxes.at(-1);
+        const size = Math.min(first.width, first.height);
+        // Keep the shared background clear of adjacent groups on dense plans.
+        const gaps = boxes.slice(1).map((box, i) => box.x - boxes[i].x - boxes[i].width);
+        if (boxes.some(box => Math.abs(box.y - first.y) > size / 2) ||
+            gaps.some(gap => gap <= 0 || gap > size)) continue;
+        const pad = Math.min(2, Math.min(...gaps) * .42);
+        const top = Math.min(...boxes.map(box => box.y));
+        const bottom = Math.max(...boxes.map(box => box.y + box.height));
+        const plate = existing.get(id) || document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        existing.delete(id);
+        plate.classList.add('venue-seat-link');
+        plate.setAttribute('aria-hidden', 'true');
+        plate.dataset.link = id;
+        plate.style.setProperty('--venue-seat-color', colors.get(Number(members[0].dataset.price)));
+        plate.setAttribute('x', first.x - pad);
+        plate.setAttribute('y', top - pad);
+        plate.setAttribute('width', last.x + last.width - first.x + 2 * pad);
+        plate.setAttribute('height', bottom - top + 2 * pad);
+        plate.setAttribute('rx', pad + 1);
+        if (!plate.isConnected) sector.before(plate);
+        links.push({plate, members});
+    }
+    for (const plate of existing.values()) plate.remove();
+    return links;
+}
+
 // Read one representation of the group, even when both the map and list are mounted.
 function relatedPlaces(place) {
     const group = place.dataset.linkedTicketsId;
@@ -390,6 +436,7 @@ export function connectTicketView(native) {
     const updateLegendEdges = watchPriceScroll(legend);
     const updatePriceEdges = watchPriceScroll(priceFilters);
     let sectorColor;
+    let links = [];
     const selectedSeatPrices = new Set();
 
     function key(label, color, selected = false, price = null) {
@@ -415,6 +462,8 @@ export function connectTicketView(native) {
     document.querySelector('.window-map__sector .window-map__price')?.after(viewNotice);
     const unavailable = key('Недоступные места','#ededed');
     const chosen = key('Выбранные','#009540',true);
+    const linked = key('Только вместе', 'var(--venue-link-color)');
+    linked.firstChild.className = 'venue-linked-key';
     const groupNotice = document.createElement('span');
     groupNotice.className = 'venue-seat-group-notice';
     groupNotice.textContent = 'Продаются только вместе';
@@ -448,6 +497,9 @@ export function connectTicketView(native) {
             const muted = selectedSeatPrices.size > 0 && !selectedSeatPrices.has(Number(place.dataset.price));
             place.classList.toggle('venue-seat-muted', muted);
         }
+        for (const {plate, members} of links) {
+            plate.classList.toggle('venue-seat-muted', members.every(place => place.classList.contains('venue-seat-muted')));
+        }
     }
 
     legend.addEventListener('click', event => {
@@ -477,17 +529,20 @@ export function connectTicketView(native) {
                 ? key('Доступные', color)
                 : key(price.toLocaleString('ru-RU')+' ₽', color, false, price));
         }
+        links = markLinkedSeats(seats, places, colors);
+        linked.style.setProperty('--venue-seat-color', palette[0] || '');
         for (const place of places) {
             place.style.setProperty('--venue-seat-color', colors.get(Number(place.dataset.price)) || '#808a87');
             if (place.dataset.limitedView === 'true') markLimitedView(place);
         }
+        const notices = links.length ? [limitedView, linked] : [limitedView];
         applySeatFilter(places);
         if (prices.length > 1) {
             priceFilters.replaceChildren(...entries);
-            legend.replaceChildren(unavailable, chosen, limitedView, priceFilters);
+            legend.replaceChildren(unavailable, chosen, ...notices, priceFilters);
             updatePriceEdges();
         } else {
-            legend.replaceChildren(unavailable, ...entries, chosen, limitedView);
+            legend.replaceChildren(unavailable, ...entries, chosen, ...notices);
         }
         updateLegendEdges();
     }
@@ -560,7 +615,7 @@ export function connectTicketView(native) {
 
     if (seats) {
         new MutationObserver(updateSeats).observe(seats.querySelector('.mapa'), {
-            childList:true, subtree:true, attributes:true, attributeFilter:['data-price', 'data-limited-view']
+            childList:true, subtree:true, attributes:true, attributeFilter:['data-price', 'data-limited-view', 'data-linked-tickets-id']
         });
     }
     return {

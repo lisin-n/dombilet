@@ -75,6 +75,23 @@
 .venue-seat-legend i.venue-selected-key {
   display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-color:#009540;
 }
+.venue-seat-purchase :is(.venue-linked-key, .venue-seat-link) {
+  --venue-link-tint:color-mix(in srgb, var(--venue-seat-color), white 55.25%);
+  --venue-link-color:color-mix(in srgb, var(--venue-link-tint) 67.5%, transparent);
+}
+@supports (color: oklch(from red l c h)) {
+  /* Keep the price hue and lift darker backgrounds more than light ones. */
+  .venue-seat-purchase :is(.venue-linked-key, .venue-seat-link) {
+    --venue-link-tint:oklch(from var(--venue-seat-color) calc(.66 + l * .2875) calc(c * .6425) h);
+  }
+}
+.venue-seat-legend i.venue-linked-key {
+  display:inline-flex; box-sizing:border-box; gap:3px; padding:1px; width:27px; height:14px;
+  border:1px solid var(--venue-seat-color);
+}
+.venue-linked-key::before, .venue-linked-key::after {
+  content:""; flex:1; border-radius:2px; background:var(--venue-seat-color);
+}
 .venue-limited-view::before {
   content:"";
   flex:none; width:16px; height:16px;
@@ -128,12 +145,17 @@
 }
 .venue-group-purchase .popup-group__buy-description {display:none}
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected):not(:hover) :is(rect,path,polygon) {
-  fill:var(--venue-seat-color)!important; stroke:#425149!important; stroke-width:.65px;
+  fill:var(--venue-seat-color)!important; stroke:none!important;
 }
 .map .sector_popup.venue-seat-purchase #spartak g.active[data-seat]:not(.selected) text {
   fill:#fff!important; stroke:none;
 }
 .venue-seat-purchase .venue-seat-eye { display:none; pointer-events:none; }
+.venue-seat-purchase #spartak .venue-seat-link {
+  fill:var(--venue-link-color); stroke:var(--venue-seat-color); stroke-width:1px;
+  vector-effect:non-scaling-stroke; pointer-events:none;
+}
+.venue-seat-purchase #spartak .venue-seat-link.venue-seat-muted { opacity:.32; }
 .venue-seat-purchase g.active[data-limited-view="true"]:not(.selected) > .venue-seat-eye { display:inline; }
 .venue-seat-purchase g.active[data-limited-view="true"]:has(> .venue-seat-eye) > text { display:none; }
 .map .sector_popup.venue-seat-purchase #spartak g.active.venue-seat-muted:not(.selected):not(:hover) {
