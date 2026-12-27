@@ -63,7 +63,8 @@
         "note": "Вид из отдельного раздела West Yas Suite в брошюре 2025. Ракурс с конкретного места и оформление могут отличаться.",
         "sourcePage": "https://r-express.ru/workdir/files/36/adgp-product-deck-2025compressed.pdf"
       },
-      "alias": "yas-suite"
+      "alias": "yas-suite",
+      "previewPrice": 240500
     },
     "lounge-west": {
       "id": "lounge-west",
@@ -121,7 +122,8 @@
         "note": "Общий вид предложения. Ракурс с конкретного места может отличаться.",
         "sourcePage": "https://www.yasmarinacircuit.com/en/web/abu-dhabi-grand-prix/formula1/tickets-2026/south-grandstand-club-4day"
       },
-      "alias": "south-club"
+      "alias": "south-club",
+      "previewPrice": 134000
     },
     "marina-views-suite": {
       "id": "marina-views-suite",
@@ -284,7 +286,8 @@
         "note": "Общий вид предложения. Ракурс с конкретного места может отличаться.",
         "sourcePage": "https://www.yasmarinacircuit.com/en/web/abu-dhabi-grand-prix/formula1/tickets-2026/north-yas-suite-4day"
       },
-      "alias": "yas-suite-3"
+      "alias": "yas-suite-3",
+      "previewPrice": 240500
     },
     "lounge-north": {
       "id": "lounge-north",

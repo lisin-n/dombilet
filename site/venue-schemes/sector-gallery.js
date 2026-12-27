@@ -94,6 +94,10 @@ export function createSectorGallery(className) {
             const image = document.createElement('img');
             image.src = new URL(photo.src, import.meta.url);
             image.alt = photo.caption || 'Фото сектора ' + (i + 1);
+            if (photo.fit === 'contain') {
+                image.style.objectFit = 'contain';
+                image.style.backgroundColor = '#172128';
+            }
             image.draggable = false;
             return image;
         });
